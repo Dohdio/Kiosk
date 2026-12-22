@@ -40,15 +40,27 @@ aside{background:#f1f1f1;border-left:1px solid #ddd}
 small{display:block;font-size:.81em;color:#555}
 .total{padding:.45em;flex-wrap:wrap}
 .total b{color:#bc4000;font-size:1.2em}
-.order{height:10vh;font-size:1.4rem;background:#b52b30;color:white}
+.order{min-height:52px;height:10vh;font-size:1.4rem;background:#b52b30;color:white}
 button[data-act="pay"]{background:#c82028;color:white}
 .overlay{position:absolute;inset:0;background:#0006;display:grid;place-items:center}
 section{background:white;border-radius:.5em;overflow:hidden;width:74%;max-height:94vh;display:flex;flex-direction:column;box-shadow:0 5px 20px #0003}
 header{padding-left:.7em;min-height:7vh}
-header button{font-size:1.4em}
+header button{font-size:1.5em;min-width:48px;min-height:48px}
 .body{padding:1em;overflow:auto;text-align:center}
 h2{margin:.5em 0 1em}
-footer{justify-content:flex-end;padding:.6em;flex-wrap:wrap}
+footer{justify-content:center;align-items:stretch;gap:.7em;padding:.75em;flex-shrink:0}
+section:not(.detail) footer>button,.body>button[data-act="reset"],.answers button{
+ font-size:clamp(18px,1.25rem,34px);min-height:max(54px,2.7em);padding:.62em .65em
+}
+section:not(.detail):not(.divide) footer>button{width:45%;max-width:13em}
+section:not(.detail) footer>button:only-child,.body>button[data-act="reset"]{width:min(65%,10em)}
+.body>button[data-act="reset"]{margin:.4em auto}
+.divide footer>button{min-width:21%}
+.divide footer{align-items:center;flex-wrap:wrap}
+@media(max-height:450px) and (orientation:landscape){
+ section.payment-guide footer{padding:.1em .65em}
+ .payment-guide .reader-layout .reader{height:42vh}
+}
 .detail{width:91%;height:86vh}
 .split{display:grid;grid-template-columns:30% 70%;min-height:0;flex:1}
 .summary{background:#eee;overflow:auto}
@@ -96,17 +108,18 @@ h2{font-size:1.25em}
 .qty button:disabled{opacity:1;background:#e9ecef;border-color:#d9dde1;color:#858c94;cursor:default}
 .item .qty{justify-content:space-between}
 .subtotal{text-align:right;font-weight:bold;margin-top:.35em}
-.detail footer{border-top:1px solid #ddd}
-.restaurant + .overlay .detail footer{
+.detail footer{
+ align-items:center;
+ border-top:1px solid #ddd;
  display:grid;grid-template-columns:auto minmax(max-content,1fr) 1fr 1.5fr;
  gap:.55em;padding:.85em .75em;font-size:1.28em;text-align:center;flex-shrink:0
 }
-.restaurant + .overlay .detail footer button{min-height:max(52px,2.8em);padding:.45em .3em;white-space:nowrap}
-.restaurant + .overlay .detail .qty button{min-width:max(48px,2.55em);font-weight:bold}
-.restaurant + .overlay .detail .qty b{min-width:1.25em}
+.detail footer button{min-height:max(52px,2.8em);padding:.45em .3em;white-space:nowrap}
+.detail .qty button{min-width:max(48px,2.55em);font-weight:bold}
+.detail .qty b{min-width:1.25em}
 @media(max-width:620px){
- .restaurant + .overlay .detail footer{grid-template-columns:1fr 1.2fr;padding:.6em;gap:.45em}
- .restaurant + .overlay .detail .qty{justify-content:center}
+ .detail footer{grid-template-columns:1fr 1.2fr;padding:.6em;gap:.45em}
+ .detail .qty{justify-content:center}
 }
 .steps{display:flex;border-radius:.4em;overflow:hidden;margin-bottom:1em;background:#eee;color:#555}
 .steps span{flex:1;padding:.6em .1em}
@@ -125,7 +138,7 @@ h2{font-size:1.25em}
 .tile{display:flex;align-items:center;justify-content:center;flex-direction:column;background:#13704f;color:white;font-weight:700;border-radius:.65em;font-size:min(4.3vw,4vh);box-shadow:0 .18em .5em #07342221}
 .pending{background:white;color:#69736f;box-shadow:none;border:1px solid #dae2df;font-size:min(3.4vw,3.4vh);font-weight:500}
 .tile svg{height:2.1em;margin-bottom:.35em}
-.exit{position:absolute;left:1em;bottom:1em;border-radius:2em;padding:.5em 1em;border:1px solid #bbb}
+.exit{min-height:50px;font-size:1.1rem;position:absolute;left:1em;bottom:1em;border-radius:2em;padding:.5em 1em;border:1px solid #bbb}
 .requests{display:flex;flex-wrap:wrap;justify-content:center;gap:.5em}
 .requests button{width:30%;min-height:15vh;font-weight:bold}
 .requests button:last-child{background:#13704f;color:white}
@@ -160,7 +173,7 @@ button:not(:disabled):active{transform:scale(.954);filter:brightness(.88);box-sh
  article .col{flex:none;width:100%;padding:.25em .48em .5em}
  article small{display:none}
  article .name{font-size:1.02em;margin-bottom:.28em}
- article .round{padding:.32em .55em;min-height:38px}
+ article .round{padding:.32em .55em;min-height:44px}
  .table,.basket{padding:.18em .4em}
  .steps{margin-bottom:.45em}
  .body h2{margin:.35em 0 .6em}
@@ -174,7 +187,7 @@ button:not(:disabled):active{transform:scale(.954);filter:brightness(.88);box-sh
 .diagram{display:block;border-radius:1em;background:#f4f6f8;padding:.6em;width:100%}
 .reader{width:100%;height:48vh;margin:0;display:block}
 .instructions p{line-height:1.5;color:#475362;margin:.65em 0}
-.instructions .reader-action{color:white;background:#1456a0;border-radius:.55em;padding:.7em 1.5em;font-weight:bold;font-size:1.2em;width:85%;margin-top:.45em}
+.instructions .reader-action{color:white;background:#1456a0;border-radius:.55em;padding:.7em 1.5em;font-weight:bold;font-size:1.2em;width:85%;margin-top:.45em;min-height:52px}
 .remove .reader-action{background:#147148}
 .instructions .meter{margin:1em 8%}
 .processing .practice-card,.remove .practice-card{transform:translateY(135px)}
@@ -198,7 +211,8 @@ button:not(:disabled):active{transform:scale(.954);filter:brightness(.88);box-sh
  .payment-guide{width:92%}
  .payment-guide .reader-layout{margin-top:.3em}
  .payment-guide .body{padding:.25em .75em}
- .payment-guide .instructions p,.payment-guide .instructions h2{margin:.2em 0}
+ .payment-guide .instructions p,.payment-guide .instructions h2{margin:.1em 0;line-height:1.22}
+ .payment-guide .steps span{padding:.3em .1em}
  .payment-guide .reader-action{padding:.45em}
  .payment-guide .diagram{padding:.25em}
  .payment-guide .reader{height:45vh}
@@ -217,7 +231,7 @@ button.home-button{display:grid;place-items:center;padding:0;background:#ffffff1
 .restaurant article .col{flex:none;width:100%;padding:.45em .55em .65em}
 .restaurant article small{display:none}
 .restaurant article .row{margin-top:.3em;flex-wrap:nowrap}
-.restaurant article .round{padding:.35em .55em}
+.restaurant article .round{min-height:44px;padding:.35em .55em}
 .restaurant article .name{font-size:1.15em}
 .restaurant .basket{background:white;border-top:1px solid #ddd;padding:.2em 1em}
 .restaurant .item{display:grid;grid-template-columns:1fr 25% 23% 19%;gap:.45em;align-items:center;padding:.4em 1em}
@@ -228,8 +242,6 @@ button.home-button{display:grid;place-items:center;padding:0;background:#ffffff1
 .restaurant .checkout{background:white;border-top:1px solid #ddd;padding:.55em 1em}
 .restaurant .total{gap:1em}
 .restaurant .order{width:42%;height:5.6vh}
-.restaurant + .overlay [aria-label="주문 확인"] footer{justify-content:center;align-items:stretch}
-.restaurant + .overlay [aria-label="주문 확인"] footer button{width:45%;font-size:1.25em;padding:.65em .25em}
 .restaurant .cart{background:white}
 .restaurant .empty{padding:1em}
 @supports(width:1cqh){
@@ -248,7 +260,7 @@ button.home-button{display:grid;place-items:center;padding:0;background:#ffffff1
 .phone.kakao{background:#ffe500}
 .phone i{display:block;height:4em;margin:1em 0;background:repeating-linear-gradient(90deg,#111 0 2px,white 2px 5px,#111 5px 10px,white 10px 12px,#111 12px 13px,white 13px 17px);border:.6em solid white}
 .answers{display:flex;gap:.75em;justify-content:center}
-.answers button{width:42%;padding:.8em;font-size:1.15em}
+.answers button{width:45%}
 @media(max-width:600px){
  .restaurant .menu{grid-template-columns:repeat(2,minmax(0,1fr))}
  .restaurant .item{grid-template-columns:1fr 1fr;gap:.1em}

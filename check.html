@@ -51,8 +51,13 @@ try {
   click('restaurant','start','open 2','save','restart','back','review','pay')
   check(document.querySelectorAll('.methods button').length===4&&!document.querySelector('[data-act="split"]'))
  }
- if(['?review','?restaurant','?methods','?receipt','?mobile'].includes(location.search)){
+ if(['?review','?restaurant','?methods','?receipt','?mobile','?printed'].includes(location.search)){
   placeOrder()
+  if(location.search==='?printed'){
+   click('defer','confirmLater','receipt')
+   const home=document.querySelector('section [data-act="reset"]')
+   check(home.offsetHeight>=54&&home.offsetWidth>=140)
+  }
   if(location.search==='?review'){
    click('back')
    const [close,pay]=document.querySelectorAll('section footer button')
@@ -162,6 +167,8 @@ try {
  }
  if(location.search==='?tableOrder'||location.search==='?tableReview')click('open 0','save')
  if(location.search==='?tableReview')click('review')
+ if(location.search==='?tableDetail')click('open 4')
+ if(location.search==='?tableDone')click('open 0','save','review','pay','later')
  if(location.search==='?tablePayment'){
   click('open 0','save','review','pay')
   check(Array.from(document.querySelectorAll('.pay button'),b=>b.dataset.act).join()==='credit,split,later')
