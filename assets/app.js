@@ -182,7 +182,9 @@ function splitScreen(){
 }
 function payment(){
  if(s.mode==='restaurant')return restaurantPayment()
- return box('주문&결제','<b>주문 금액 '+money(total())+'</b><h2>주문&결제 방법을 선택해주세요.</h2><div class="pay">'+['후불 주문하기','카드결제','더치페이'].map((t,i)=>btn(icon(i)+t,['later','credit','split'][i],'gold')).join('')+'</div>')
+ const methods=btn(icon(1)+'카드결제','credit','gold')+
+  btn(icon(2)+'더치페이','split','gold')+btn(icon(0)+'후불 주문하기','later','gold')
+ return box('주문&결제','<b>주문 금액 '+money(total())+'</b><h2>주문&결제 방법을 선택해주세요.</h2><div class="pay">'+methods+'</div>')
 }
 let approvalTimer
 // 리더기 앞판이 카드의 아래쪽을 가리도록 겹쳐 그린다.

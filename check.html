@@ -128,6 +128,10 @@ try {
  }
  if(location.search==='?tableOrder'||location.search==='?tableReview')click('open 0','save')
  if(location.search==='?tableReview')click('review')
+ if(location.search==='?tablePayment'){
+  click('open 0','save','review','pay')
+  check(Array.from(document.querySelectorAll('.pay button'),b=>b.dataset.act).join()==='credit,split,later')
+ }
  if(location.search==='?drink')click('cat 5')
  if(location.search==='?staff')click('staff')
  if(location.search==='?idle'){
