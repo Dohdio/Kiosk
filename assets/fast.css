@@ -114,9 +114,7 @@
 .f-done strong{color:var(--r);font-size:16vw;line-height:1.2}
 .f-done .f-bar{width:76%;margin:auto}
 .f-done button{font-size:1.15em;padding:1em}
-.f-done svg{height:12vw}
-.f-done button:first-child svg{color:#027eaa}
-.f-done button:last-child svg{color:var(--r)}
+.f-done svg{width:16vw;height:16vw;margin:0 auto .55em}
 .f-mask{position:absolute;inset:0;z-index:3;background:#0008;display:grid;place-items:center}
 .f-pop{width:76%;background:white;padding:1.25em;border-radius:1em;text-align:center;box-shadow:0 1em 3em #0003;max-height:90vh;overflow:auto}
 .f-pop h3{margin:.45em 0 1.2em}

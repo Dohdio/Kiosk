@@ -159,10 +159,15 @@ const fastFood=(()=>{
   'f-controls')}`
  }
  function done(){
-  const receipt=icon('<path d="M18 4H62V60L54 54L47 60L40 54L33 60L26 54L18 60ZM26 34H54M26 42H54M30 14L35 26L40 14L45 26L50 14M28 20H52"/>')
+  const receipt=print=>`<svg viewBox="0 0 80 80" aria-hidden="true" fill="none" stroke="#181818" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+   <path d="M19 3H61V66L55 61L49 66L43 61L37 66L31 61L25 66L19 61ZM28 42H52M28 49H52"/>
+   <path stroke-width="1.8" d="M35 15L38 27L40 15L42 27L45 15M34 21H46"/>
+   <circle cx="61" cy="66" r="13.5" fill="${print?'#09a5dc':'#ed151c'}" stroke="white" stroke-width="1.5"/>
+   ${print?'<circle cx="61" cy="66" r="5" stroke="white"/>':'<path d="M57.5 62.5L64.5 69.5M64.5 62.5L57.5 69.5" stroke="white"/>'}
+  </svg>`
   return `<div class="f-done"><h2>결제가 완료되었습니다.</h2><b>주문번호</b><strong>${s.orderNo}</strong>
   <p>출력한 주문번호표를 받아가세요.</p><small>${s.toGo?'포장주문':'매장식사'} · ${money(due())}${s.points?' · 포인트 적립 완료':''}</small>
-  ${bar(btn(receipt+'영수증출력','print')+btn(receipt+'영수증미출력','again'))}</div>`
+  ${bar(btn(receipt(true)+'영수증출력','print')+btn(receipt(false)+'영수증미출력','again'))}</div>`
  }
  const pop=(title,body,actions=red('확인','back'))=>`<div class="f-mask"><div class="f-pop" role="dialog" aria-modal="true"><h3>${title}</h3>${body}${bar(actions,'f-controls')}</div></div>`
  function modal(){
