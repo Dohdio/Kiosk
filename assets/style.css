@@ -194,7 +194,8 @@ button:not(:disabled):active{transform:scale(.954);filter:brightness(.88);box-sh
 .dining,.counter,.methods-panel header{background:#953538;color:white}
 .restaurant{grid-template-columns:100%;grid-template-rows:auto auto 1fr 28%;background:#f3f3f3}
 .counter{padding:.45em 1em;font-size:1.2em}
-.counter button{background:transparent;color:white;border:1px solid #ffffff80;border-radius:.35em;font-size:.8em;padding:.4em .85em}
+button.home-button{display:grid;place-items:center;padding:0;background:#ffffff14;color:white;border:1px solid #ffffff75;border-radius:.5rem;width:max(48px,2.7rem);height:max(48px,2.7rem)}
+.home-button svg{width:62%;height:62%;margin:0}
 .restaurant nav{display:grid;grid-template-columns:repeat(6,1fr);box-shadow:0 2px 5px #0001}
 .restaurant nav button{font-size:1.05em;text-align:center;height:5.4vh;padding:0}
 .restaurant nav .selected{background:#953538}

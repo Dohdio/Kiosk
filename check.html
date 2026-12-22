@@ -21,7 +21,7 @@ try {
  check(document.querySelectorAll('.tile').length===8&&document.querySelectorAll('.pending').length===6)
  check(document.querySelector('.tile').dataset.act==='restaurant'&&document.querySelectorAll('.tile')[1].dataset.act==='table')
  function placeOrder(){
-  click('restaurant','start','open 2','save','review','pay')
+  click('restaurant','start','open 2','save','restart','back','review','pay')
   check(document.querySelectorAll('.methods button').length===4&&!document.querySelector('[data-act="split"]'))
  }
  if(['?restaurant','?methods','?receipt','?mobile'].includes(location.search)){
@@ -47,6 +47,7 @@ try {
   check(s.page==='launcher'&&!s.cart.length)
  }
  click('table','start')
+ click('restart','back')
  check(requests[0]==='냅킨'&&requests.length===6)
  for(let j=0;j<requests.length;j++){
   click('staff','request '+j)

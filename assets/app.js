@@ -89,10 +89,16 @@ function cartItem(x,i){
  row(btn('−','minus '+i,'',x.qty===1)+'<b>'+x.qty+'</b>'+btn('+','plus '+i,'',x.qty>=99),'','qty')+
  '<div class="subtotal">'+money(cost(x))+'</div></div>'
 }
+// 모든 키오스크 상단 바에서 같은 초기화 버튼을 사용한다.
+function homeButton(){
+ return '<button class="home-button" data-act="restart" aria-label="처음부터" title="처음부터">'+
+  '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+
+  '<path d="M2 11 12 2.5 22 11M5 9v12h5v-7h4v7h5V9"/></svg></button>'
+}
 function restaurantGrid(){
  const categories=groups.map((name,i)=>btn(name,'cat '+i,i===s.cat?'selected':'')).join('')
  return '<div class="grid restaurant">'+
- row('<strong>식당키오스크</strong>',btn('처음부터','restart'),'counter')+
+ row('<strong>식당키오스크</strong>',homeButton(),'counter')+
  '<nav>'+categories+'</nav><div class="menu scroll">'+lists[s.cat].map(product).join('')+'</div>'+
  '<aside>'+row('<b>장바구니</b>',btn('비우기','clear','discard',!s.cart.length),'basket')+
  '<div class="cart scroll">'+(s.cart.map(cartItem).join('')||'<div class="empty">원하는 메뉴의 <b>담기</b>를 눌러 주세요.</div>')+'</div>'+
@@ -127,7 +133,7 @@ function grid(){
  return '<div class="grid"><nav>'+logo+groups.map((g,i)=>btn(g,'cat '+i,i===s.cat?'selected':'')).join('')+
  row(btn('♟<br>직원호출','staff','orange'),btn('☷<br>주문내역','list','green'))+'</nav>'+
  '<div class="menu scroll">'+lists[s.cat].map(product).join('')+'</div><aside>'+
- row('▰ 1-1',btn('처음부터','restart'),'table')+row('<b>장바구니</b>',btn('비우기','clear','discard',!s.cart.length),'basket')+
+ row('▰ 1-1',homeButton(),'table')+row('<b>장바구니</b>',btn('비우기','clear','discard',!s.cart.length),'basket')+
  '<div class="cart scroll">'+(s.cart.map(cartItem).join('')||'<div class="empty">담은 메뉴가 없습니다.<br>메뉴에서 <b>담기</b>를<br>눌러 주세요.</div>')+'</div>'+
  sum()+btn('✓ 주문하기','review','gold order',!s.cart.length)+'</aside></div>'
 }
