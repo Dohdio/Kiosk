@@ -23,7 +23,7 @@ nav .row button{flex:1;font-size:.83rem;padding:.5em 0}
 .scroll{overflow:auto;flex:1;min-height:0}
 .menu{padding:0 .4vw}
 article{flex-direction:row;background:white;height:max(30.6vh,145px);margin-bottom:.55vh;box-shadow:0 2px 4px #0002}
-.photo{width:45%;background:white var(--sheet) var(--p) / 300% 300% no-repeat;display:block}
+.photo{width:45%;background:white var(--sheet) var(--p) / var(--size) no-repeat;display:block}
 article .col{flex:1;padding:.55em;align-items:stretch}
 .name{text-align:left;padding:0;min-height:0;font-weight:bold}
 article .row{margin-top:auto}
@@ -96,10 +96,6 @@ h2{font-size:1.25em}
 .qty button{min-width:2.25em;min-height:44px}
 .item .qty{justify-content:space-between}
 .subtotal{text-align:right;font-weight:bold;margin-top:.35em}
-.drink{background:#faf7f3;padding:.7em;border-radius:.45em;margin:.4em 0}
-.drink b{display:block;margin:.65em 0 .2em}
-.drink strong{color:#a83b00}
-.drink .selected{background:#b74100}
 .detail footer{border-top:1px solid #ddd}
 .steps{display:flex;border-radius:.4em;overflow:hidden;margin-bottom:1em;background:#eee;color:#555}
 .steps span{flex:1;padding:.6em .1em}
@@ -110,7 +106,7 @@ h2{font-size:1.25em}
 .meter div{background:#14834a;height:100%;transform-origin:left;animation:approve 2.2s linear}
 @keyframes approve{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .bill>div{flex:1}
-@media(max-width:550px){.qty button{min-width:1.8em}.item{padding:.26em}.item .qty{flex-wrap:nowrap}.drink{padding:.3em}}
+@media(max-width:550px){.qty button{min-width:1.8em}.item{padding:.26em}.item .qty{flex-wrap:nowrap}}
 .notice{position:absolute;bottom:10%;left:46%;transform:translateX(-50%);background:#163a2f;color:white;padding:.7em 1em;border-radius:.55em;pointer-events:none;box-shadow:0 3px 12px #0003;text-align:center}
 #warning .overlay{z-index:5}
 #seconds{color:#b74100}
@@ -149,7 +145,7 @@ button:not(:disabled):active{transform:scale(.954);filter:brightness(.88);box-sh
  article .photo{width:min(100%,32vh);height:0;flex:1;min-height:0}
  @supports(width:1cqh){
   article .photo{container-type:size;background-image:none;width:100%;padding:0}
-  article .photo:before{content:"";display:block;margin:auto;width:min(100cqw,100cqh);height:min(100cqw,100cqh);background:var(--sheet) var(--p)/300% 300% no-repeat}
+  article .photo:before{content:"";display:block;margin:auto;width:min(100cqw,100cqh);height:min(100cqw,100cqh);background:var(--sheet) var(--p)/var(--size) no-repeat}
  }
  article .col{flex:none;width:100%;padding:.25em .48em .5em}
  article small{display:none}

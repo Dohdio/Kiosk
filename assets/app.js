@@ -7,45 +7,23 @@ const names=items.map(i=>i.name)
 const prices=items.map(i=>i.price)
 const doneness=['레어','미디엄','웰던']
 const money=n=>n.toLocaleString('ko-KR')+'원'
-function drinkFields(i){
- if(items[i].category.name!=='음료')return []
- const fields=[
-  ['크기',['기본',0],['라지',1000]],
-  ['얼음',['얼음 보통',0],['얼음 적게',0],['얼음 없이',0]]
- ]
- if(['콜라','사이다'].includes(names[i]))fields.push(['종류',['일반',0],['제로',0]])
- if(['복숭아 아이스티','레모네이드'].includes(names[i]))fields.push(['당도',['기본 당도',0],['덜 달게',0],['더 달게',0]])
- if(names[i]==='아이스 아메리카노')fields.push(['샷',['기본 샷',0],['연하게',0],['샷 추가',500]])
- return fields
-}
-const selectedDrink=(x,i)=>drinkFields(i).map((field,k)=>field[x.drinks[i+'-'+k]||1])
-const componentPrice=(x,i)=>selectedDrink(x,i).reduce((n,v)=>n+v[1],prices[i])
-const unit=x=>[x.id,...x.extra].reduce((n,i)=>n+componentPrice(x,i),0)
-function drinkControls(x,i){
- const fields=drinkFields(i)
- if(!fields.length)return ''
- return '<div class="drink"><strong>'+names[i]+' 옵션</strong>'+fields.map(([label,...values],k)=>{
-  const key=i+'-'+k
-  return '<div><b>'+label+'</b>'+values.map(([text,price],j)=>{
-   const on=(x.drinks[key]||1)===j+1
-   return btn((on?'✓ ':'')+text+(price?' +'+money(price):''),'drink '+key+' '+(j+1),'choice '+(on?'selected':''))
-  }).join('')+'</div>'
- }).join('')+'</div>'
-}
+const unit=x=>x.extra.reduce((sum,id)=>sum+prices[id],prices[x.id])
 const cost=x=>unit(x)*x.qty
 const main=document.querySelector('main')
 const logo='<span class="logo">테이블<b>오더</b></span>'
 document.title=tableOrder.title+' 연습'
 function photoStyle(i){
  const n=items[i].photo
- return '--sheet:url('+tableOrder.sheets[Math.floor(n/9)]+');--p:'+n%3*50+'% '+Math.floor(n%9/3)*50+'%'
+ const sheet=tableOrder.sheets[Math.floor(n/9)]
+ const rows=sheet==='cans.png'?2:3
+ return '--sheet:url('+sheet+');--size:300% '+rows*100+'%;--p:'+n%3*50+'% '+Math.floor(n%9/3)*100/(rows-1)+'%'
 }
 const picture=i=>'<span class="photo" style="'+photoStyle(i)+'"></span>'
 const btn=(label,action,cls='',disabled=false)=>'<button class="'+cls+'" data-act="'+action+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
 const row=(a,b,c='')=>'<div class="row '+c+'">'+a+b+'</div>'
 function options(x){
  const parts=[x.id,...x.extra].map((i,j)=>{
-  const labels=selectedDrink(x,i).map(([label,p])=>label+(p?' +'+money(p):''))
+  const labels=[]
   if(items[i].steak)labels.push(doneness[x.cook])
   if(j)labels.unshift('+ '+names[i]+' '+money(prices[i]))
   return labels.join(' · ')
@@ -125,9 +103,8 @@ function detail(){
  const x=s.draft,i=x.id
  const choices=items[i].category.pair.map(name=>names.indexOf(name)).filter(j=>j>=0&&j!==i)
  let content='<div class="split"><div class="summary">'+picture(i)+'<p><b>'+names[i]+'</b><br>'+money(prices[i])+'</p></div><div class="options scroll">'
- content+=drinkControls(x,i)
  if(items[i].steak)content+='<b>굽기 선택</b><p>'+doneness.map((d,j)=>btn(d,'cook '+j,'choice '+(j===x.cook?'selected':''))).join('')+'</p>'
- content+='<p>함께 먹을 메뉴를 선택할 수 있습니다.</p>'+choices.map(j=>btn(picture(j)+names[j]+'<br>+ '+money(componentPrice(x,j)),'extra '+j,'choice '+(x.extra.includes(j)?'selected':''))).join('')+x.extra.map(j=>drinkControls(x,j)).join('')+'</div></div>'
+ content+='<p>함께 먹을 메뉴를 선택할 수 있습니다.</p>'+choices.map(j=>btn(picture(j)+names[j]+'<br>+ '+money(prices[j]),'extra '+j,'choice '+(x.extra.includes(j)?'selected':''))).join('')+'</div></div>'
  return dialog('상품정보',content,row(btn('−','less','',x.qty===1)+'<b>'+x.qty+'</b>'+btn('+','more','',x.qty>=99),'','qty')+'<b>'+money(cost(x))+'</b>'+btn('× 닫기','back','gray')+btn(s.edit<0?'장바구니 담기':'변경하기','save','gold'),'detail')
 }
 const paths=['M24 34V9a4 4 0 0 1 8 0v16q20 -1 20 10l-5 20H25L10 34q-1 -9 14 0M13 16a15 15 0 0 1 30 0','M3 10H61V53H3ZM3 20H61V26H3Z M10 43H25','M5 5H59V59H5ZM12 19H26M19 12V26M38 19H52M12 38L25 51M12 51L25 38M38 44H52M45 37H46M45 51H46']
@@ -138,7 +115,7 @@ function startSplit(){
  for(const x of s.cart){
   for(let n=0;n<x.qty;n++){
    for(const id of [x.id,...x.extra]){
-    s.portions.push({id,price:componentPrice(x,id),detail:options({...x,id,extra:[]})})
+    s.portions.push({id,price:prices[id],detail:options({...x,id,extra:[]})})
    }
   }
  }
@@ -249,7 +226,7 @@ main.addEventListener('pointerdown',e=>{
 main.onclick=e=>{
  const b=e.target.closest('button')
  if(!b||b.disabled)return
- const [a,arg,value]=b.dataset.act.split(' '),i=Number(arg)
+ const [a,arg]=b.dataset.act.split(' '),i=Number(arg)
  if(document.querySelector('#warning')){
   if(!b.closest('#warning'))return
   if(a==='resume')return resumeSession()
@@ -269,9 +246,8 @@ main.onclick=e=>{
  case 'cat':s.cat=i;s.menuY=0;break
  case 'open':case 'edit':
  s.edit=a==='edit'?i:-1
- s.draft=a==='edit'?JSON.parse(JSON.stringify(s.cart[i])):{id:i,qty:1,cook:1,extra:[],drinks:{}}
+ s.draft=a==='edit'?JSON.parse(JSON.stringify(s.cart[i])):{id:i,qty:1,cook:1,extra:[]}
  s.page='detail';break
- case 'drink':s.draft.drinks[arg]=Number(value);break
  case 'more':s.draft.qty++;break
  case 'less':s.draft.qty--;break
  case 'cook':s.draft.cook=i;break
@@ -317,7 +293,6 @@ main.onclick=e=>{
  if(s.page==='detail'){
   const panel=document.querySelector('.options')
   panel.scrollTop=y
-  if(a==='extra'&&s.draft.extra.includes(i)&&drinkFields(i).length)panel.scrollTop=panel.scrollHeight
  }
 }
 reset()
