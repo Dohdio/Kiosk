@@ -114,7 +114,11 @@ function renderCafe(){
  <div class="c-top"><b>Ai Digital CAFE</b><div>${btn('한국어','ko',s.english?'':'chosen')}${btn('English','en',s.english?'chosen':'')}</div>${homeButton()}</div>
  <div class="c-tabs"><div>${tabs.slice(0,5).join("")}</div><div>${tabs.slice(5).join("")}</div></div>
  <div class="c-products">${list.slice(s.leaf*12,s.leaf*12+12).map(cafeProduct).join('')}</div>
- <div class="c-pages">${btn('‹','leaf 0','arrow',!s.leaf)}<span>${s.leaf?'━ ':''}<b>━</b>${list.length>12&&!s.leaf?' ━':''}</span>${btn('›','leaf 1','arrow',list.length<=12||!!s.leaf)}</div>
+ <div class="c-pages">
+  <button aria-label="${t('이전 메뉴 페이지','Previous page')}" data-act="leaf 0" ${!s.leaf?'disabled':''}>${cafeIcon('M32 8L16 24L32 40')}</button>
+  <span>${list.length>12&&s.leaf?'<i></i>':''}<b></b>${list.length>12&&!s.leaf?'<i></i>':''}</span>
+  <button aria-label="${t('다음 메뉴 페이지','Next page')}" data-act="leaf 1" ${list.length<=12||s.leaf?'disabled':''}>${cafeIcon('M16 8L32 24L16 40')}</button>
+ </div>
  <div class="c-cart">${s.cart.map(cafeCart).join('')||cafeIcon('M15 7H8V44H40V7H33M16 4H32V11H16ZM15 20H33M15 27H33M15 34H29')}</div>
  <div class="c-total"><span>${t('주문수량','Items')}　<b>${s.cart.reduce((n,x)=>n+x.qty,0)}</b></span>${t('총 주문금액','Total')}　<b>${cafeMoney(total())}</b></div>
  <div class="c-footer">${btn('<b>×</b> '+t('전체취소','Clear all'),'clear','',empty)}${btn(t('결제하기','Checkout'),'where','',empty)}</div></div>`+cafeModal()
