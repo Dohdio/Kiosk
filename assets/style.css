@@ -40,7 +40,8 @@ aside{background:#f1f1f1;border-left:1px solid #ddd}
 small{display:block;font-size:.81em;color:#555}
 .total{padding:.45em;flex-wrap:wrap}
 .total b{color:#bc4000;font-size:1.2em}
-.order{height:10vh;font-size:1.4rem}
+.order{height:10vh;font-size:1.4rem;background:#b52b30;color:white}
+button[data-act="pay"]{background:#c82028;color:white}
 .overlay{position:absolute;inset:0;background:#0006;display:grid;place-items:center}
 section{background:white;border-radius:.5em;overflow:hidden;width:74%;max-height:94vh;display:flex;flex-direction:column;box-shadow:0 5px 20px #0003}
 header{padding-left:.7em;min-height:7vh}
@@ -216,8 +217,8 @@ button.home-button{display:grid;place-items:center;padding:0;background:#ffffff1
 .restaurant .subtotal{margin:0}
 .restaurant .checkout{background:white;border-top:1px solid #ddd;padding:.55em 1em}
 .restaurant .total{gap:1em}
-.restaurant .order{width:42%;height:5.6vh;background:#b52b30;color:white}
-.restaurant + .overlay button[data-act="pay"]{background:#c82028;color:white;font-size:1.25em;padding:.65em 1.4em;min-width:45%}
+.restaurant .order{width:42%;height:5.6vh}
+.restaurant + .overlay button[data-act="pay"]{font-size:1.25em;padding:.65em 1.4em;min-width:45%}
 .restaurant .cart{background:white}
 .restaurant .empty{padding:1em}
 @supports(width:1cqh){
