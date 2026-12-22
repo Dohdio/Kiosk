@@ -11,7 +11,7 @@ function Invoke-BuildTool {
 New-Item -ItemType Directory -Force build | Out-Null
 Invoke-BuildTool javac -encoding UTF-8 --release 8 -classpath $android -d build Main.java
 Invoke-BuildTool d8.bat --min-api 26 --lib $android --output build build/kr/practice/kiosk/Main.class
-Invoke-BuildTool aapt.exe package -f -M AndroidManifest.xml -I $android -A assets -F build/base.apk
+Invoke-BuildTool aapt.exe package -f -M AndroidManifest.xml -I $android -S res -A assets -F build/base.apk
 Push-Location build
 try {
     Invoke-BuildTool aapt.exe add base.apk classes.dex

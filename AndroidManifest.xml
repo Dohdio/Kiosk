@@ -1,6 +1,6 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="kr.practice.kiosk" android:versionCode="7" android:versionName="1.6">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="kr.practice.kiosk" android:versionCode="8" android:versionName="1.6.1">
 <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
-<application android:label="키오스크 연습" android:allowBackup="false" android:theme="@android:style/Theme.Material.Light.NoActionBar.Fullscreen">
+<application android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:label="키오스크 연습" android:allowBackup="false" android:theme="@android:style/Theme.Material.Light.NoActionBar.Fullscreen">
 <activity android:name=".Main" android:exported="true" android:screenOrientation="sensorPortrait" android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
 </activity></application></manifest>
