@@ -93,6 +93,7 @@ h2{font-size:1.25em}
 .qty{gap:.4em}
 
 .qty button{min-width:2.25em;min-height:44px}
+.qty button:disabled{opacity:1;background:#e9ecef;border-color:#d9dde1;color:#858c94;cursor:default}
 .item .qty{justify-content:space-between}
 .subtotal{text-align:right;font-weight:bold;margin-top:.35em}
 .detail footer{border-top:1px solid #ddd}

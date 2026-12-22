@@ -30,7 +30,14 @@ try {
    }
   }
   verifyFooter()
-  click('more','save','edit 0','less','back')
+  const minus=()=>document.querySelector('.detail [data-act="less"]')
+  const muted=getComputedStyle(minus()).backgroundColor
+  check(minus().disabled)
+  click('more')
+  check(!minus().disabled&&getComputedStyle(minus()).backgroundColor!==muted)
+  click('save','edit 0','less')
+  check(minus().disabled&&getComputedStyle(minus()).backgroundColor===muted)
+  click('back')
   check(total()===19000)
   click('cat 2','open 18')
   s.draft.qty=99
