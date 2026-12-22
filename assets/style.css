@@ -60,8 +60,6 @@ footer{justify-content:flex-end;padding:.6em;flex-wrap:wrap}
 .pay button{flex:1;height:32vh;font-size:1.48em;padding:0}
 svg{width:5em;height:3.6em;display:block;margin:0 auto .55em}
 .bill{margin:.65em 0;padding:.5em;border-top:1px solid #ccc;text-align:left}
-.card{display:block;margin:1em auto;border-radius:.6em;background:linear-gradient(130deg,#165a94,#163258);color:white;width:13em;height:7em;box-shadow:0 4px 10px #0003}
-.slot{border-top:.55em solid #333;width:16em;margin:auto}
 @media(orientation:portrait){
 :root{font-size:clamp(14px,2.48vw,32px)}
 .grid{grid-template-columns:22% 48% 30%}
@@ -152,7 +150,6 @@ button:not(:disabled):active{transform:scale(.954);filter:brightness(.88);box-sh
  article .name{font-size:1.02em;margin-bottom:.28em}
  article .round{padding:.32em .55em;min-height:38px}
  .table,.basket{padding:.18em .4em}
- .card{height:6em;margin:.6em auto}
  .steps{margin-bottom:.45em}
  .body h2{margin:.35em 0 .6em}
 }
@@ -160,5 +157,41 @@ button:not(:disabled):active{transform:scale(.954);filter:brightness(.88);box-sh
 @media(prefers-reduced-motion:reduce){button:active{transition:none;transform:none}}
 .tap{position:fixed;pointer-events:none;z-index:10;border-radius:50%;background:#e8751b44;animation:tap 155ms ease-out forwards}
 @keyframes tap{from{transform:scale(.32)}to{transform:scale(1);opacity:0}}
+.payment-guide{width:82%}
+.reader-layout{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:1em;margin-top:1em}
+.diagram{display:block;border-radius:1em;background:#f4f6f8;padding:.6em;width:100%}
+.reader{width:100%;height:48vh;margin:0;display:block}
+.instructions p{line-height:1.5;color:#475362;margin:.65em 0}
+.instructions .reader-action{color:white;background:#1456a0;border-radius:.55em;padding:.7em 1.5em;font-weight:bold;font-size:1.2em;width:85%;margin-top:.45em}
+.remove .reader-action{background:#147148}
+.instructions .meter{margin:1em 8%}
+.processing .practice-card,.remove .practice-card{transform:translateY(135px)}
+.processing .practice-card{animation:feed .4s ease-out}
+@keyframes feed{from{transform:translateY(0)}to{transform:translateY(135px)}}
+.direction{animation:guide .95s ease-in-out infinite alternate}
+.remove .direction{animation-direction:alternate-reverse}
+@keyframes guide{from{transform:translateY(-12px)}to{transform:translateY(12px)}}
+@media(prefers-reduced-motion:reduce){.direction,.processing .practice-card{animation:none}}
+@media(orientation:portrait){.reader-layout{grid-template-columns:1fr}.reader{height:31vh}.payment-guide{width:95%}}
+@media(orientation:landscape){
+ .payment-guide .body{padding:.65em 1em}
+ .payment-guide footer{padding:.35em .65em}
+ .payment-guide .reader-layout{margin-top:.6em}
+ .payment-guide .instructions p{margin:.42em 0;line-height:1.35}
+ .payment-guide .instructions h2{margin:.35em 0}
+ .payment-guide .reader-action{margin-top:.25em}
+ .payment-guide .steps span{padding:.48em .1em}
+}
+@media(orientation:landscape) and (max-height:450px){
+ .payment-guide{width:92%}
+ .payment-guide .reader-layout{margin-top:.3em}
+ .payment-guide .body{padding:.25em .75em}
+ .payment-guide .instructions p,.payment-guide .instructions h2{margin:.2em 0}
+ .payment-guide .reader-action{padding:.45em}
+ .payment-guide .diagram{padding:.25em}
+ .payment-guide .reader{height:45vh}
+}
+
+
 
 

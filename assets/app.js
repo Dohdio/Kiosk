@@ -144,6 +144,51 @@ function payment(){
  return box('주문&결제','<b>주문 금액 '+money(total())+'</b><h2>주문&결제 방법을 선택해주세요.</h2><div class="pay">'+['후불 주문하기','카드결제','더치페이'].map((t,i)=>btn(icon(i)+t,['later','credit','split'][i],'gold')).join('')+'</div>')
 }
 let approvalTimer
+// 리더기 앞판이 카드의 아래쪽을 가리도록 겹쳐 그린다.
+function readerGuide(phase){
+ const arrow=phase===2?'M0 0V-60m-16 16 16-16 16 16':'M0 0V60m-16-16 16 16 16-16'
+ return `<svg class="reader" viewBox="0 0 420 400" aria-hidden="true">
+ <defs>
+  <linearGradient id="plastic" x2="0" y2="1">
+   <stop stop-color="#55595e"/><stop offset=".08" stop-color="#34363a"/><stop offset="1" stop-color="#17191c"/>
+  </linearGradient>
+  <linearGradient id="bevel" x2="0" y2="1">
+   <stop stop-color="#252629"/><stop offset=".25" stop-color="#6b6d71"/><stop offset="1" stop-color="#45484b"/>
+  </linearGradient>
+  <linearGradient id="blue" x2="1" y2="1">
+   <stop stop-color="#2383e1"/><stop offset=".7" stop-color="#104b9e"/><stop offset="1" stop-color="#062c69"/>
+  </linearGradient>
+  <linearGradient id="chip" x2="1" y2="1">
+   <stop stop-color="#ffda78"/><stop offset=".45" stop-color="#fff4bc"/><stop offset="1" stop-color="#db9729"/>
+  </linearGradient>
+  <clipPath id="opening"><rect width="420" height="273"/></clipPath>
+ </defs>
+ <ellipse cx="210" cy="385" rx="181" ry="10" fill="#20394c" opacity=".12"/>
+ <path d="M20 293L37 254Q39 247 50 247H370Q381 247 383 254L400 293Z" fill="url(#bevel)" stroke="#232529" stroke-width="3"/>
+ <rect x="122" y="261" width="176" height="19" rx="6" fill="#08090b" stroke="#ffb500" stroke-width="5"/>
+ <circle cx="63" cy="270" r="6" fill="#38ef80" stroke="#253d2b" stroke-width="2"/>
+ <circle cx="83" cy="270" r="6" fill="#a6332e" stroke="#492625" stroke-width="2"/>
+ <g clip-path="url(#opening)">
+  <g class="practice-card">
+   <rect x="140" y="8" width="140" height="222" rx="13" fill="url(#blue)"/>
+   <path d="M140 120Q236 109 280 18V72Q219 136 140 152Z" fill="#fff" opacity=".12"/>
+   <path d="M140 164Q226 148 280 92" fill="none" stroke="#fff" opacity=".28" stroke-width="2"/>
+   <text x="157" y="40" font-size="18" font-weight="bold" fill="white">연습용 카드</text>
+   <path d="M202 211h16l-8 9Z" fill="white"/>
+   <g transform="translate(224 165)" stroke="#936216" stroke-width="1.2">
+    <rect width="32" height="39" rx="6" fill="url(#chip)"/>
+    <path d="M0 12H10V0M0 26H10V12M10 26V39M22 0V39M22 12H32M22 26H32M10 8H22M10 31H22" fill="none"/>
+   </g>
+  </g>
+ </g>
+ <rect x="20" y="287" width="380" height="98" rx="13" fill="url(#plastic)" stroke="#1a1b1e" stroke-width="3"/>
+ <rect x="30" y="296" width="360" height="80" rx="8" fill="none" stroke="#55585b"/>
+ <path d="M85 376V311Q85 305 91 305H329Q335 305 335 311V376" fill="none" stroke="#16171a" stroke-width="2"/>
+ <text x="210" y="349" text-anchor="middle" fill="#f0f2f5" font-size="23" font-weight="bold">IC 카드 리더기</text>
+ ${phase===1?'':`<g class="direction" fill="none" stroke="#df5209" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+ <path transform="translate(98 ${phase?178:158})" d="${arrow}"/><path transform="translate(322 ${phase?178:158})" d="${arrow}"/></g>`}
+ </svg>`
+}
 function cardPayment(){
  const divided=s.method==='더치페이'
  const amount=divided?subtotal(s.selected):total()
@@ -151,13 +196,18 @@ function cardPayment(){
  const paid=(divided?paidTotal():0)+(phase===2?amount:0)
  const steps=['카드 삽입','승인 요청','카드 제거'].map((label,k)=>
   '<span class="'+(phase===k?'current':phase>k?'completed':'')+'">'+(phase>k?'✓':k+1)+' '+label+'</span>').join('')
- const messages=['아래 카드를 눌러 삽입해 주세요.','승인 중입니다. 카드를 빼지 마세요.','승인되었습니다. 카드를 빼 주세요.']
- const split=divided?'<p>더치페이 '+(s.payments.length+1)+'차 · '+s.selected.length+'개 · 남은 금액 '+money(total()-paid)+'</p>':''
- const control=phase===1?'<div class="meter"><div></div></div>':
-  '<div class="slot"></div>'+btn(icon(1)+(phase?'카드 제거':'카드 삽입'),phase?'next':'approve','card')
- return box('가상 카드결제 · 실제 청구 없음','<div class="steps">'+steps+'</div>'+split+
-  '<strong class="amount">'+money(amount)+'</strong><h2 role="status">'+messages[phase]+'</h2>'+control,
-  phase===1?btn('승인 요청 취소','back','gray'):backBtn())
+ const messages=['카드를 넣어 주세요.','승인 중입니다.','카드를 빼 주세요.']
+ const hints=['금색 칩이 있는 쪽부터<br>리더기 위쪽 홈에 넣습니다.','승인이 끝날 때까지<br>카드를 빼지 마세요.','승인되었습니다.<br>카드를 위로 뽑아 주세요.']
+ const split=divided?'<p>더치페이 '+(s.payments.length+1)+'차 · '+s.selected.length+'개<br>남은 금액 '+money(total()-paid)+'</p>':''
+ const action=phase===2?'next':'approve'
+ const label=phase===2?'카드 빼기':'카드 넣기'
+ const control=phase===1?'<div class="meter"><div></div></div>':btn(label,action,'reader-action')
+ const guide=phase===1?'<div class="diagram">'+readerGuide(phase)+'</div>':
+  '<button class="diagram" aria-label="'+label+'" data-act="'+action+'">'+readerGuide(phase)+'</button>'
+ return dialog('가상 카드결제 · 실제 청구 없음','<div class="body"><div class="steps">'+steps+'</div>'+
+  '<div class="reader-layout '+s.page+'">'+guide+'<div class="instructions"><strong class="amount">'+money(amount)+
+  '</strong>'+split+'<h2 role="status">'+messages[phase]+'</h2><p>'+hints[phase]+'</p>'+control+'</div></div></div>',
+  phase===1?btn('승인 요청 취소','back','gray'):backBtn(),'payment-guide')
 }
 function modal(){
  const again=btn('처음부터','reset','gold')
