@@ -20,6 +20,26 @@ try {
  check(groups.join()==='한식,중식,양식,일식,사이드,음료')
  check(document.querySelectorAll('.tile').length===8&&document.querySelectorAll('.pending').length===6)
  check(document.querySelector('.tile').dataset.act==='restaurant'&&document.querySelectorAll('.tile')[1].dataset.act==='table')
+ if(location.search==='?detail'){
+  click('restaurant','start','open 4')
+  const verifyFooter=()=>{
+   const footer=document.querySelector('.detail footer')
+   check(footer.scrollWidth<=footer.clientWidth+1)
+   for(const b of footer.querySelectorAll('button')){
+    check(b.offsetHeight>=52&&b.scrollWidth<=b.clientWidth+1&&b.getBoundingClientRect().bottom<=innerHeight)
+   }
+  }
+  verifyFooter()
+  click('more','save','edit 0','less','back')
+  check(total()===19000)
+  click('cat 2','open 18')
+  s.draft.qty=99
+  render()
+  verifyFooter()
+  click('back','cat 0','open 4')
+  document.title='PASS'
+  return
+ }
  function placeOrder(){
   click('restaurant','start','open 2','save','restart','back','review','pay')
   check(document.querySelectorAll('.methods button').length===4&&!document.querySelector('[data-act="split"]'))
