@@ -1,5 +1,5 @@
 ﻿<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="assets/style.css"><main></main>
-<script src="assets/app.js"></script>
+<script src="assets/table-order.js"></script><script src="assets/app.js"></script>
 <script>
 try {
  function click(...actions){
@@ -10,13 +10,27 @@ try {
   }
  }
  function check(ok){if(!ok)throw Error(JSON.stringify(s))}
- click('start','cat 1','cat 0','open 1','cook 2','extra 3','save','plus 0')
+ check(groups.join()==='한식,중식,양식,일식,사이드,음료')
+ click('start')
+ check(new Set(items.map(x=>x.photo)).size===36)
+ lists.forEach((ids,c)=>{
+  click('cat '+c)
+  check(ids.length>=6)
+  for(const id of ids){
+   click('open '+id)
+   check(!!document.querySelector('[data-act="cook 1"]')===!!items[id].steak)
+   click('save')
+   check(total()===prices[id])
+   click('delete 0')
+  }
+ })
+ click('cat 2','open 13','cook 2','extra 15','save','plus 0')
  check(total()===110000)
- click('edit 0','extra 3','back')
+ click('edit 0','extra 15','back')
  check(total()===110000&&s.cart[0].cook===2)
- click('minus 0','edit 0','extra 3','save','pay','split','people 4','begin','approve','next','back')
+ click('minus 0','edit 0','extra 15','save','pay','split','people 4','begin','approve','next','back')
  check(s.index===0&&s.page==='remove')
- click('back','back','people 6','back','back','cat 2','open 6','save','pay','split','begin')
+ click('back','back','people 6','back','back','cat 5','open 30','save','pay','split','begin')
  check(shares().reduce((a,b)=>a+b)===47500)
  for(let i=0;i<6;i++)click('approve','next')
  click('receipt','back','reset','start','open 0','save','pay','credit','approve','next','receipt','reset')
@@ -26,4 +40,5 @@ try {
  document.title='PASS'
 }catch(e){document.title='ERROR '+e.message}
 </script>
+
 

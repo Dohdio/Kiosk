@@ -8,12 +8,12 @@ button:disabled{opacity:.55}
 .home:before,.home:after{position:absolute;content:"";border:9.6vw solid #45af46;width:38vw;height:38vw;border-radius:50%;left:-21vw;top:-31vw}
 .home:after{border-color:#f5561a;left:auto;top:auto;bottom:-33vw;right:-16vw}
 .logo{display:flex;justify-content:center;align-items:center;height:16vh;font-weight:1000;font-size:1.3rem;color:#dc520c;letter-spacing:-.09em}
-.logo i{width:1.22em;height:1.22em;border:.24em solid #168047;border-left-color:var(--orange);border-bottom-color:var(--orange);border-radius:50%;transform:rotate(25deg)}
 .logo b{color:#168047}
 .home .logo{position:absolute;top:65%;width:100%;font-size:3.5vw}
 .grid{display:grid;height:100%;grid-template-columns:20% 54% 26%;background:#eee}
 .col,nav,aside,article{display:flex;flex-direction:column;min-height:0;min-width:0}
-nav{background:white}
+nav{background:white;overflow:auto}
+nav>*{flex-shrink:0}
 nav>button{text-align:left;padding-left:.52em;font-size:1.28rem}
 .row,footer,header{display:flex;align-items:center;justify-content:space-between;gap:.4em}
 nav .row{margin:auto .25rem .9rem;gap:2px}
@@ -23,7 +23,7 @@ nav .row button{flex:1;font-size:.83rem;padding:.5em 0}
 .scroll{overflow:auto;flex:1;min-height:0}
 .menu{padding:0 .4vw}
 article{flex-direction:row;background:white;height:max(30.6vh,145px);margin-bottom:.55vh;box-shadow:0 2px 4px #0002}
-.photo{width:45%;background:white url(food.png) var(--p) / 300% 300% no-repeat;display:block}
+.photo{width:45%;background:white var(--sheet) var(--p) / 300% 300% no-repeat;display:block}
 article .col{flex:1;padding:.55em;align-items:stretch}
 .name{text-align:left;padding:0;min-height:0;font-weight:bold}
 article .row{margin-top:auto}

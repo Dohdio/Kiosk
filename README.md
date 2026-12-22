@@ -5,7 +5,7 @@ Android 8 이상, 최신 Android System WebView 환경을 권장한다. 프로�
 ## 구성
 
 - DESIGN.md에 원본 화면 분석과 추정 동작을 정리했다.
-- assets/app.js에서 상품, 가격, 분류, 옵션, 화면 상태와 결제 분기를 관리한다. 상품 번호는 food.png의 왼쪽 위부터 행 순서대로 0~8이다. 새 업종은 상품 목록, 가격, 추천 조합과 사진 매핑을 함께 변경한다.
+- assets/table-order.js에서 테이블오더의 6개 분류, 36개 메뉴, 연습 가격, 추천 조합을 관리한다. 사진 번호는 sheets 배열 순서로 파일당 9개씩 왼쪽 위에서 오른쪽 아래로 매긴다. 네 번째 값이 true인 메뉴는 굽기 선택을 제공한다. assets/app.js는 주문 상태와 결제 분기를 관리한다.
 - assets/style.css에서 비율과 색상을 조정한다. Main.java는 로컬 WebView와 Android 뒤로 가기를 담당한다. 앱은 네트워크 권한을 요구하지 않는다.
 
 ## Windows 빌드

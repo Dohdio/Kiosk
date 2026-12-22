@@ -1,18 +1,25 @@
 'use strict'
-const names=['티본스테이크','등심스테이크','수제바베큐폭립','오븐스파게티','감자튀김','시저샐러드','콜라','레모네이드','공기밥']
-const prices=[60000,45000,28000,10000,5000,8000,2500,4000,1000]
-const groups=['메인메뉴','서브메뉴','주류 및 음료','기타 추가옵션']
-const lists=[[0,1,2,3],[3,4,5],[6,7],[8,4]]
+const groups=tableOrder.categories.map(c=>c.name)
+const items=[]
+const lists=tableOrder.categories.map(c=>c.items.map(([name,price,photo,steak])=>
+ items.push({name,price,photo,steak,category:c})-1))
+const names=items.map(i=>i.name)
+const prices=items.map(i=>i.price)
 const doneness=['레어','미디엄','웰던']
 const money=n=>n.toLocaleString('ko-KR')+'원'
 const unit=x=>prices[x.id]+x.extra.reduce((a,i)=>a+prices[i],0)
 const cost=x=>unit(x)*x.qty
 const main=document.querySelector('main')
-const logo='<span class="logo">요기<i></i><b>오더</b></span>'
-const picture=i=>'<span class="photo" style="--p:'+i%3*50+'% '+Math.floor(i/3)*50+'%"></span>'
+const logo='<span class="logo">테이블<b>오더</b></span>'
+document.title=tableOrder.title+' 연습'
+function photoStyle(i){
+ const n=items[i].photo
+ return '--sheet:url('+tableOrder.sheets[Math.floor(n/9)]+');--p:'+n%3*50+'% '+Math.floor(n%9/3)*50+'%'
+}
+const picture=i=>'<span class="photo" style="'+photoStyle(i)+'"></span>'
 const btn=(label,action,cls='',disabled=false)=>'<button class="'+cls+'" data-act="'+action+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
 const row=(a,b,c='')=>'<div class="row '+c+'">'+a+b+'</div>'
-const options=x=>'<small>'+[x.id<2?doneness[x.cook]:'',...x.extra.map(i=>names[i])].filter(Boolean).join(' · ')+'</small>'
+const options=x=>'<small>'+[items[x.id].steak?doneness[x.cook]:'',...x.extra.map(i=>names[i])].filter(Boolean).join(' · ')+'</small>'
 let s,number=0,timer
 function reset(){s={page:'home',cat:0,cart:[],people:2,index:0,menuY:0,cartY:0};render()}
 function idle(){clearTimeout(timer);if(s.page!=='home')timer=setTimeout(reset,120000)}
@@ -21,8 +28,8 @@ const total=()=>s.cart.reduce((n,x)=>n+cost(x),0)
 const sum=()=>row(s.cart.reduce((n,x)=>n+x.qty,0)+'개','<b>'+money(total())+'</b>','total')
 function product(i){
  const open='open '+i
- return '<article>'+btn('',open,'photo').replace('<button','<button aria-label="'+names[i]+'" style="--p:'+i%3*50+'% '+Math.floor(i/3)*50+'%"')+
- '<div class="col"><small>추천메뉴</small>'+btn(names[i],open,'name')+row(money(prices[i]),btn('담기',open,'orange round'))+'</div></article>'
+ return '<article>'+btn('',open,'photo').replace('<button','<button aria-label="'+names[i]+'" style="'+photoStyle(i)+'"')+
+ '<div class="col"><small>'+groups[s.cat]+'</small>'+btn(names[i],open,'name')+row(money(prices[i]),btn('담기',open,'orange round'))+'</div></article>'
 }
 function cartItem(x,i){
  return '<div class="item">'+row(btn(names[x.id],'edit '+i,'name'),btn('삭제','delete '+i,'orange round'))+options(x)+
@@ -40,9 +47,9 @@ const dialog=(title,body,foot='',cls='')=>'<div class="overlay"><section role="d
 const box=(title,body,foot)=>dialog(title,'<div class="body">'+body+'</div>',foot)
 function detail(){
  const x=s.draft,i=x.id
- const choices=i<3?[3,4,6]:i<6?[6,7]:[4,5]
+ const choices=items[i].category.pair.map(name=>names.indexOf(name)).filter(j=>j>=0&&j!==i)
  let content='<div class="split"><div class="summary">'+picture(i)+'<p><b>'+names[i]+'</b><br>'+money(prices[i])+'</p></div><div class="options scroll">'
- if(i<2)content+='<b>굽기 선택</b><p>'+doneness.map((d,j)=>btn(d,'cook '+j,'choice '+(j===x.cook?'selected':''))).join('')+'</p>'
+ if(items[i].steak)content+='<b>굽기 선택</b><p>'+doneness.map((d,j)=>btn(d,'cook '+j,'choice '+(j===x.cook?'selected':''))).join('')+'</p>'
  content+='<p>함께 먹을 메뉴를 선택할 수 있습니다.</p>'+choices.map(j=>btn(picture(j)+names[j]+'<br>+ '+money(prices[j]),'extra '+j,'choice '+(x.extra.includes(j)?'selected':''))).join('')+'</div></div>'
  return dialog('상품정보',content,'<b>'+money(cost(x))+'</b>'+btn('× 닫기','back','gray')+btn(s.edit<0?'장바구니 담기':'변경하기','save','gold'),'detail')
 }
@@ -68,7 +75,7 @@ function modal(){
  return box('가상 카드결제 · 실제 청구 없음','<b>'+(s.method==='더치페이'?(s.index+1)+' / '+s.people+'번째 · '+money(shares()[s.index]):money(total()))+'</b><h2>'+(insert?'카드를 눌러 삽입해 주세요.':'승인되었습니다. 카드를 빼 주세요.')+'</h2><div class="slot"></div>'+btn(icon(1)+(insert?'카드 삽입':'카드 제거'),insert?'approve':'next','card'),backBtn())
  }
  case 'done':return payment()+box('주문내역','감사합니다. 주문 접수가 완료되었습니다.<h2>주문번호 '+number+'</h2>'+bill(),btn('영수증 보기','receipt','gray')+again)
- case 'receipt':return box('연습용 영수증','<h2>요기오더 · '+number+'번</h2>'+bill()+s.method+(s.method==='더치페이'?shares().map((v,i)=>row((i+1)+'번째',money(v),'bill')).join(''):'')+'<p>교육용 · 실제 결제 내역이 없습니다.</p>',backBtn()+again)
+ case 'receipt':return box('연습용 영수증','<h2>테이블오더 · '+number+'번</h2>'+bill()+s.method+(s.method==='더치페이'?shares().map((v,i)=>row((i+1)+'번째',money(v),'bill')).join(''):'')+'<p>교육용 · 실제 결제 내역이 없습니다.</p>',backBtn()+again)
  default:return ''
  }
 }
