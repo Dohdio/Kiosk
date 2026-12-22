@@ -11,7 +11,7 @@ const unit=x=>x.extra.reduce((sum,id)=>sum+prices[id],prices[x.id])
 const cost=x=>unit(x)*x.qty
 const main=document.querySelector('main')
 const logo='<span class="logo">테이블<b>오더</b></span>'
-document.title=tableOrder.title+' 연습'
+document.title='키오스크 연습'
 function photoStyle(i){
  const n=items[i].photo
  const sheet=tableOrder.sheets[Math.floor(n/9)]
@@ -31,15 +31,16 @@ function options(x){
  return '<small>'+parts.filter(Boolean).join('<br>')+'</small>'
 }
 let s,number=0,timer
-function reset(page='launcher'){
- s={page,cat:0,cart:[],menuY:0,cartY:0}
- if(window.KioskDisplay)window.KioskDisplay.tableMode(page!=='launcher')
+function reset(page='launcher',mode=''){
+ s={page,mode,cat:0,cart:[],menuY:0,cartY:0}
+ if(window.KioskDisplay)window.KioskDisplay.tableMode(mode==='table')
  render()
 }
 function launcher(){
  return '<div class="launcher"><h1>키오스크 연습</h1><div class="tiles">'+
+ btn('<svg viewBox="0 0 80 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><rect x="21" y="3" width="38" height="51" rx="4"/><path d="M29 12H51V33H29ZM32 43H48M28 61H52"/></svg>식당키오스크','restaurant','tile dining')+
  btn('<svg viewBox="0 0 80 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><rect x="6" y="5" width="68" height="43" rx="5"/><path d="M30 58h20M40 48v10M20 36h40M24 32a16 16 0 0 1 32 0M40 16v-3"/></svg>테이블오더','table','tile')+
- '<div class="tile pending">준비중</div>'.repeat(7)+'</div></div>'
+ '<div class="tile pending">준비중</div>'.repeat(6)+'</div></div>'
 }
 const requests=['냅킨','물티슈','앞접시','물','젓가락/숟가락','직원 호출']
 let countdown
@@ -88,7 +89,40 @@ function cartItem(x,i){
  row(btn('−','minus '+i,'',x.qty===1)+'<b>'+x.qty+'</b>'+btn('+','plus '+i,'',x.qty>=99),'','qty')+
  '<div class="subtotal">'+money(cost(x))+'</div></div>'
 }
+function restaurantGrid(){
+ const categories=groups.map((name,i)=>btn(name,'cat '+i,i===s.cat?'selected':'')).join('')
+ return '<div class="grid restaurant">'+
+ row('<strong>식당키오스크</strong>',btn('처음부터','restart'),'counter')+
+ '<nav>'+categories+'</nav><div class="menu scroll">'+lists[s.cat].map(product).join('')+'</div>'+
+ '<aside>'+row('<b>장바구니</b>',btn('비우기','clear','discard',!s.cart.length),'basket')+
+ '<div class="cart scroll">'+(s.cart.map(cartItem).join('')||'<div class="empty">원하는 메뉴의 <b>담기</b>를 눌러 주세요.</div>')+'</div>'+
+ row(sum(),btn('주문하기','review','gold order',!s.cart.length),'checkout')+'</aside></div>'
+}
+function restaurantPayment(){
+ const card='<svg viewBox="0 0 128 40"><text x="0" y="29" font-size="26" font-weight="900" font-style="italic" fill="#183c92">VISA</text><circle cx="88" cy="20" r="16" fill="#e22"/><circle cx="107" cy="20" r="16" fill="#f99a12" opacity=".9"/></svg>'
+ const talk='<svg viewBox="0 0 90 38" fill="#321e16"><path d="M20 3C-2 3 -4 23 10 28L7 36L19 30C44 31 44 3 20 3Z"/><text x="40" y="27" font-size="27" font-weight="bold">pay</text></svg>'
+ const ticket='<svg viewBox="0 0 80 44" stroke="#aa373a" stroke-width="3" fill="none"><path d="M5 4H75V15a7 7 0 0 0 0 14V40H5V29a7 7 0 0 0 0-14Z"/><path d="M55 6V38" stroke-dasharray="4 3"/><path d="M21 14V30M26 14V30M33 14V30M38 14V30M44 14V30"/></svg>'
+ const later='<svg viewBox="0 0 72 44" stroke="#284d68" stroke-width="3" fill="none"><path d="M14 41V3H50V15M14 41l7-5 7 5 7-5M21 12H40M21 20H34"/><circle cx="50" cy="28" r="13"/><path d="M50 20V28L57 32"/></svg>'
+ return dialog('결제 수단 선택','<div class="body"><div class="methods">'+
+ btn('카드결제'+card,'credit')+btn('카카오페이'+talk,'kakao','kakao')+
+ btn('모바일쿠폰'+ticket,'coupon')+btn('후불결제'+later,'defer')+
+ '</div>'+row('총 결제금액','<b>'+money(total())+'</b>','due')+'</div>',btn('× 닫기','back','gray'),'methods-panel')
+}
+function scanPayment(){
+ const waiting=s.page==='scanning'
+ const phone='<span class="phone '+(s.method==='카카오페이'?'kakao':'')+'">'+s.method+'<i></i>연습용</span>'
+ return box(s.method+' · 모의 결제','<strong class="amount">'+money(total())+'</strong><h2 role="status">'+
+ (waiting?'바코드를 확인하고 있습니다.':'화면 속 바코드를 눌러 주세요.')+'</h2>'+
+ (waiting?phone+'<div class="meter"><div></div></div>':btn(phone,'scan','scan'))+
+ '<p>실제 휴대폰이나 쿠폰은 필요하지 않습니다.</p>',backBtn())
+}
+function receiptChoice(){
+ return box(s.method==='후불결제'?'주문 접수 완료':'결제 완료','<h2>주문번호 '+number+'</h2><p>'+s.method+' · '+money(total())+'</p>'+
+ (s.method==='후불결제'?'<p>식사 후 계산대에서 결제해 주세요.</p>':'')+
+ '<h2>영수증을 발급하시겠습니까?</h2><div class="answers">'+btn('예','receipt','gold')+btn('아니오','reset','gray')+'</div>')
+}
 function grid(){
+ if(s.mode==='restaurant')return restaurantGrid()
  return '<div class="grid"><nav>'+logo+groups.map((g,i)=>btn(g,'cat '+i,i===s.cat?'selected':'')).join('')+
  row(btn('♟<br>직원호출','staff','orange'),btn('☷<br>주문내역','list','green'))+'</nav>'+
  '<div class="menu scroll">'+lists[s.cat].map(product).join('')+'</div><aside>'+
@@ -140,6 +174,7 @@ function splitScreen(){
   btn('선택 결제 '+money(subtotal(s.selected)),'begin','gold',!s.selected.length),'divide')
 }
 function payment(){
+ if(s.mode==='restaurant')return restaurantPayment()
  return box('주문&결제','<b>주문 금액 '+money(total())+'</b><h2>주문&결제 방법을 선택해주세요.</h2><div class="pay">'+['후불 주문하기','카드결제','더치페이'].map((t,i)=>btn(icon(i)+t,['later','credit','split'][i],'gold')).join('')+'</div>')
 }
 let approvalTimer
@@ -223,7 +258,11 @@ function modal(){
  case 'split':return splitScreen()
  case 'undo':return box('더치페이 취소','<h2>진행한 가상 결제를 모두 취소할까요?</h2>취소하면 결제 방법 선택으로 돌아갑니다.',btn('계속 결제','back','gray')+btn('전체 취소','undoAll','orange round'))
  case 'insert':case 'processing':case 'remove':return cardPayment()
- case 'done':return box('주문내역','감사합니다. 주문 접수가 완료되었습니다.<h2>주문번호 '+number+'</h2>'+bill(),btn('영수증 요청','receipt','gray')+again)
+ case 'mobile':case 'scanning':return scanPayment()
+ case 'defer':return box('후불결제','<h2>'+money(total())+'</h2>식사 후 계산대에서 결제하시겠습니까?',backBtn()+btn('주문 확정','confirmLater','gold'))
+ case 'done':
+ if(s.mode==='restaurant')return receiptChoice()
+ return box('주문내역','감사합니다. 주문 접수가 완료되었습니다.<h2>주문번호 '+number+'</h2>'+bill(),btn('영수증 요청','receipt','gray')+again)
  case 'receipt':return box('영수증 요청 완료','<h2 role="status">영수증 요청이 완료되었습니다.</h2>'+btn('처음으로','reset','gold'))
  default:return ''
  }
@@ -231,10 +270,11 @@ function modal(){
 function render(){
  clearInterval(countdown)
  clearTimeout(approvalTimer)
+ if(s.page==='scanning')approvalTimer=setTimeout(()=>{finish();render()},2200)
  if(s.page==='processing')approvalTimer=setTimeout(()=>{s.page='remove';render()},2200)
  idle()
  if(s.page==='launcher'){main.innerHTML=launcher();return}
- main.innerHTML=s.page==='home'?btn('<b>주문</b>하시려면 <b>화면</b>을 <b>터치</b>해 주세요.'+logo,'start','home')+btn('‹ 키오스크 선택','reset','exit'):grid()+modal()
+ main.innerHTML=s.page==='home'?btn('<b>주문</b>하시려면 <b>화면</b>을 <b>터치</b>해 주세요.'+(s.mode==='restaurant'?'<span class="logo">식당<b>키오스크</b></span>':logo),'start','home')+btn('‹ 키오스크 선택','reset','exit'):grid()+modal()
  if(s.page!=='home'){
  if(s.page==='split')document.querySelector('.portions').scrollTop=s.splitY
  document.querySelector('.menu').scrollTop=s.menuY
@@ -256,6 +296,8 @@ function back(){
  case 'insert':
  s.page=s.method==='더치페이'?'split':'pay'
  break
+ case 'mobile':case 'defer':s.page='pay';break
+ case 'scanning':s.page='mobile';break
  case 'pay':s.page='review';break
  case 'split':s.page=s.payments.length?'undo':'pay';break
  case 'undo':s.page='split';break
@@ -289,7 +331,10 @@ main.onclick=e=>{
  switch(a){
  case 'reset':return reset()
  case 'back':return back()
- case 'table':return reset('home')
+ case 'restaurant':case 'table':return reset('home',a)
+ case 'kakao':case 'coupon':s.method=a==='kakao'?'카카오페이':'모바일쿠폰';s.page='mobile';break
+ case 'scan':s.page='scanning';break
+ case 'confirmLater':s.method='후불결제';finish();break
  case 'request':s.request=i;s.page='requested';break
  case 'start':s.page='menu';break
  case 'cat':s.cat=i;s.menuY=0;break

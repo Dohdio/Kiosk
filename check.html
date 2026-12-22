@@ -18,7 +18,34 @@ try {
  }
  function check(ok){if(!ok)throw Error(JSON.stringify(s))}
  check(groups.join()==='한식,중식,양식,일식,사이드,음료')
- check(document.querySelectorAll('.tile').length===8&&document.querySelectorAll('.pending').length===7)
+ check(document.querySelectorAll('.tile').length===8&&document.querySelectorAll('.pending').length===6)
+ check(document.querySelector('.tile').dataset.act==='restaurant'&&document.querySelectorAll('.tile')[1].dataset.act==='table')
+ function placeOrder(){
+  click('restaurant','start','open 2','save','review','pay')
+  check(document.querySelectorAll('.methods button').length===4&&!document.querySelector('[data-act="split"]'))
+ }
+ if(['?restaurant','?methods','?receipt','?mobile'].includes(location.search)){
+  placeOrder()
+  if(location.search==='?restaurant')click('back','back')
+  if(location.search==='?receipt')click('defer','confirmLater')
+  if(location.search==='?mobile')click('kakao')
+  document.title='PASS'
+  return
+ }
+ for(const method of ['kakao','coupon','credit','defer']){
+  placeOrder()
+  click(method,'back',method)
+  if(method==='credit'){await approve();click('next')}
+  else if(method==='defer')click('confirmLater')
+  else{
+   click('scan','back','scan')
+   await new Promise(r=>setTimeout(r,2300))
+  }
+  check(s.page==='done'&&document.querySelector('.answers').textContent==='예아니오')
+  if(method==='kakao'||method==='credit')click('receipt')
+  click('reset')
+  check(s.page==='launcher'&&!s.cart.length)
+ }
  click('table','start')
  check(requests[0]==='냅킨'&&requests.length===6)
  for(let j=0;j<requests.length;j++){
@@ -75,7 +102,7 @@ try {
  click('reset')
  check(s.page==='launcher'&&s.cart.length===0)
  click('table','start','open 2','save','review','pay','later')
- check(number===3&&s.page==='done')
+ check(number===7&&s.page==='done')
  click('reset','table','start')
  if(location.search==='?split')click('open 0',add('계란말이'),'save','cat 1',open('짜장면'),'save','cat 5',open('콜라'),'save','review','pay','split','pick 0','pick 1')
  if(['?card','?remove','?processing','?share'].includes(location.search)){
