@@ -137,7 +137,8 @@ h2{font-size:1.25em}
 @media(max-width:550px){.qty button{min-width:1.8em}.item{padding:.26em}.item .qty{flex-wrap:nowrap}}
 .notice{position:absolute;bottom:10%;left:46%;transform:translateX(-50%);background:#163a2f;color:white;padding:.7em 1em;border-radius:.55em;pointer-events:none;box-shadow:0 3px 12px #0003;text-align:center}
 .launcher{height:100%;display:flex;flex-direction:column;background:#f2f5f4;padding:5vh 6vw 6vh;color:#18342b}
-.launcher h1{font-size:min(5.7vw,6vh);margin:0 0 3vh;letter-spacing:-.05em}
+.launcher h1{margin:0 0 3vh}
+.launcher h1 img{display:block;width:min(34vw,35vh);height:auto}
 .tiles{flex:1;display:grid;grid-template:repeat(4,1fr)/repeat(2,1fr);gap:1.7vh 2.6vw}
 .tile{display:flex;align-items:center;justify-content:center;flex-direction:column;background:#13704f;color:white;font-weight:700;border-radius:.65em;font-size:min(4.3vw,4vh);box-shadow:0 .18em .5em #07342221}
 .pending{background:white;color:#69736f;box-shadow:none;border:1px solid #dae2df;font-size:min(3.4vw,3.4vh);font-weight:500}
