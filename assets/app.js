@@ -8,7 +8,7 @@ const prices=items.map(i=>i.price)
 const doneness=['레어','미디엄','웰던']
 const money=n=>n.toLocaleString('ko-KR')+'원'
 const unit=x=>x.extra.reduce((sum,id)=>sum+prices[id],prices[x.id])
-const cost=x=>unit(x)*x.qty
+const cost=x=>('picks' in x?cafeSelection(x).price:unit(x))*x.qty
 const main=document.querySelector('main')
 const logo='<span class="logo">테이블<b>오더</b></span>'
 document.title='키오스크 연습'
@@ -32,7 +32,7 @@ function options(x){
 }
 let s,number=0
 function reset(page='launcher',mode=''){
- s={page,mode,cat:0,cart:[],menuY:0,cartY:0}
+ s={page,mode,cat:mode==='cafe'?3:0,leaf:0,cart:[],menuY:0,cartY:0}
  if(window.KioskDisplay)window.KioskDisplay.tableMode(mode==='table')
  render()
 }
@@ -40,7 +40,8 @@ function launcher(){
  return '<div class="launcher"><h1>키오스크 연습</h1><div class="tiles">'+
  btn('<svg viewBox="0 0 80 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><rect x="21" y="3" width="38" height="51" rx="4"/><path d="M29 12H51V33H29ZM32 43H48M28 61H52"/></svg>식당','restaurant','tile dining')+
  btn('<svg viewBox="0 0 80 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><rect x="6" y="5" width="68" height="43" rx="5"/><path d="M30 58h20M40 48v10M20 36h40M24 32a16 16 0 0 1 32 0M40 16v-3"/></svg>테이블오더','table','tile')+
- '<div class="tile pending">준비중</div>'.repeat(6)+'</div></div>'
+ btn('<svg viewBox="0 0 80 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M14 21h44v12q0 19-22 19T14 33ZM58 24h5a9 9 0 0 1 0 18h-7M10 59h54M26 13q-5-4 0-10M37 13q-5-4 0-10M48 13q-5-4 0-10"/></svg>카페','cafe','tile coffee')+
+ '<div class="tile pending">준비중</div>'.repeat(5)+'</div></div>'
 }
 const requests=['냅킨','물티슈','앞접시','물','젓가락/숟가락','직원 호출']
 function notifyCart(message){
@@ -91,7 +92,7 @@ function restaurantPayment(){
 }
 function scanPayment(){
  const waiting=s.page==='scanning'
- const barcode=s.method==='카카오페이'?'카카오페이 결제 바코드':'모바일쿠폰 바코드'
+ const barcode=s.method==='간편결제'?'결제 QR코드 또는 바코드':s.method==='카카오페이'?'카카오페이 결제 바코드':'모바일쿠폰 바코드'
  const phone='<span class="phone '+(s.method==='카카오페이'?'kakao':'')+'">'+s.method+'<i></i>연습용</span>'
  return box(s.method+' · 모의 결제','<strong class="amount">'+money(total())+'</strong><h2 role="status">'+
  (waiting?'바코드를 확인하고 있습니다.':barcode+'를<br>스캐너에 비춰 주세요.')+'</h2>'+
@@ -260,6 +261,7 @@ function render(){
  clearTimeout(approvalTimer)
  if(s.page==='scanning')approvalTimer=setTimeout(()=>{finish();render()},2200)
  if(s.page==='processing')approvalTimer=setTimeout(()=>{s.page='remove';render()},2200)
+ if(s.mode==='cafe')return renderCafe()
  if(s.page==='launcher'){main.innerHTML=launcher();return}
  main.innerHTML=s.page==='home'?btn('<b>주문</b>하시려면 <b>화면</b>을 <b>터치</b>해 주세요.'+(s.mode==='restaurant'?'<span class="logo">식당<b>키오스크</b></span>':logo),'start','home')+btn('‹ 키오스크 선택','reset','exit'):grid()+modal()
  if(s.page!=='home'){
@@ -272,6 +274,7 @@ function render(){
 }
 function finish(){number++;s.page='done'}
 function back(){
+ if(s.mode==='cafe')return cafeBack()
  switch(s.page){
  case 'launcher':return
  case 'home':return reset()
@@ -305,6 +308,8 @@ main.onclick=e=>{
  if(!b||b.disabled)return
  const [a,arg]=b.dataset.act.split(' '),i=Number(arg)
 
+ if(a==='cafe')return reset('menu','cafe')
+ if(s.mode==='cafe')return cafeClick(a,arg,i)
  const y=document.querySelector('.options')?.scrollTop||0
  if(s.page==='menu'){
  s.menuY=document.querySelector('.menu').scrollTop

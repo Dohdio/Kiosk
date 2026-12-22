@@ -1,5 +1,6 @@
 ﻿<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="assets/style.css"><main></main>
-<script src="assets/table-order.js"></script><script src="assets/app.js"></script>
+<link rel="stylesheet" href="assets/cafe.css">
+<script src="assets/table-order.js"></script><script src="assets/cafe.js"></script><script src="assets/app.js"></script>
 <script>
 ;(async()=>{
 try {
@@ -18,7 +19,44 @@ try {
  }
  function check(ok){if(!ok)throw Error(JSON.stringify(s))}
  check(groups.join()==='한식,중식,양식,일식,사이드,음료')
- check(document.querySelectorAll('.tile').length===8&&document.querySelectorAll('.pending').length===6)
+ check(document.querySelectorAll('.tile').length===8&&document.querySelectorAll('.pending').length===5)
+ check(document.querySelectorAll('.tile')[2].dataset.act==='cafe')
+ if(location.search.startsWith('?cafe')){
+  click('cafe')
+  check(document.querySelectorAll('.drink-tile').length===12)
+  const stop=name=>{
+   if(location.search!=='?cafe'+name)return false
+   document.title='PASS'
+   return true
+  }
+  if(stop(''))return
+  click('leaf 1','open 15','back','leaf 0','open 5','pick request-2')
+  if(stop('Options'))return
+  click('pick shot-0','add shot-0','pick milk-1','pick type-2','more','save')
+  check(total()===18200&&!s.cart[0].picks['request-2'])
+  click('edit 0','less','back')
+  check(total()===18200)
+  click('edit 0','less','save','cat 7','open 28','save')
+  check(total()===12100)
+  if(stop('Cart'))return
+  click('where')
+  if(stop('Where'))return
+  click('out')
+  if(stop('Pay'))return
+  click('credit','digit 0','digit 1','digit 2','digit 3')
+  if(stop('Stamp'))return
+  click('stampOK')
+  await approve()
+  click('next','receipt')
+  check(s.stamped&&s.page==='receipt')
+  for(const method of ['simple','coupon']){
+   click('reset','cafe','cat 8','open 36','save','where','in',method,'skip','back','skip','scan')
+   await new Promise(r=>setTimeout(r,2300))
+   check(s.page==='done')
+  }
+  document.title='PASS'
+  return
+ }
  check(document.querySelector('.tile').dataset.act==='restaurant'&&document.querySelectorAll('.tile')[1].dataset.act==='table')
  if(location.search==='?detail'){
   click('restaurant','start','open 4')
