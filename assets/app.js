@@ -110,11 +110,12 @@ function restaurantPayment(){
 }
 function scanPayment(){
  const waiting=s.page==='scanning'
+ const barcode=s.method==='카카오페이'?'카카오페이 결제 바코드':'모바일쿠폰 바코드'
  const phone='<span class="phone '+(s.method==='카카오페이'?'kakao':'')+'">'+s.method+'<i></i>연습용</span>'
  return box(s.method+' · 모의 결제','<strong class="amount">'+money(total())+'</strong><h2 role="status">'+
- (waiting?'바코드를 확인하고 있습니다.':'화면 속 바코드를 눌러 주세요.')+'</h2>'+
+ (waiting?'바코드를 확인하고 있습니다.':barcode+'를<br>스캐너에 비춰 주세요.')+'</h2>'+
  (waiting?phone+'<div class="meter"><div></div></div>':btn(phone,'scan','scan'))+
- '<p>실제 휴대폰이나 쿠폰은 필요하지 않습니다.</p>',backBtn())
+ (waiting?'':'<p>연습할 때는 화면 속 <b>바코드</b>를 터치해 주세요.</p>'),backBtn())
 }
 function receiptChoice(){
  return box(s.method==='후불결제'?'주문 접수 완료':'결제 완료','<h2>주문번호 '+number+'</h2><p>'+s.method+' · '+money(total())+'</p>'+
