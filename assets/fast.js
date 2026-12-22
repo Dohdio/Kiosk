@@ -182,7 +182,7 @@ const fastFood=(()=>{
   case 'remove':return pop('주문에서 삭제할까요?',name(s.cart[s.pending]),cancel()+red('삭제','delete'))
   case 'choose':return pop('제품을 선택해주세요',bar(btn(pic(5)+'교환권)리아 불고기','redeem 0',s.choice===0?'f-picked':'')+btn('<strong>₩</strong>금액권','redeem 1',s.choice===1?'f-picked':'',!!s.gift),'f-pair'),cancel()+red('확인','redeemOK',s.choice==null))
   case 'more':return pop('추가로 입력하실 교환권이 남아있습니까?',`<div class="f-tickets">교환권 종류${s.cart.filter(x=>x.ticket).map(()=>'<p>리아불고기버거세트　7,500</p>').join('')}${s.gift?'<p>금액권　5,000</p>':''}</div>`,btn('아니오','menu','fb')+red('예','ticket'))
-  case 'pointAsk':return pop('포인트 적립','<div class="f-point">L.POINT</div><p>적립을 하시겠습니까?</p><small>번호 입력은 주문 확인의 포인트 적립에서 선택할 수 있습니다.</small>',btn('아니오','complete','fb')+red('예','returnPoints'))
+  case 'pointAsk':return pop('포인트 적립','<div class="f-point">L.POINT</div><p>적립을 하시겠습니까?</p>',btn('아니오','complete','fb')+red('예','points'))
   case 'points':case 'manual':{
    const points=s.popup==='points'
    const pad=['1','2','3','4','5','6','7','8','9','전체지움','0','지움']
@@ -218,7 +218,8 @@ const fastFood=(()=>{
  function backFast(){
   s.digits=''
   if(s.popup==='print')return reset('place','fast')
-  if(s.popup)s.popup=''
+  if(s.page==='card'&&s.popup==='points')s.popup='pointAsk'
+  else if(s.popup)s.popup=''
   else if(s.page==='place')return reset()
   else if(s.page==='done')return reset('place','fast')
   else if(s.page==='menu')s.popup='restart'
@@ -319,7 +320,10 @@ const fastFood=(()=>{
    break
   case 'digitsOK':
    s.digits=''
-   if(s.popup==='points'){s.points=true;s.popup=''}
+   if(s.popup==='points'){
+    s.points=true;s.popup=''
+    if(s.page==='card')s.page='processing'
+   }
    else{s.choice=null;s.popup='choose'}
    break
   case 'discount':if(s.discount)s.discount=0;else s.popup='discount';break
@@ -328,7 +332,6 @@ const fastFood=(()=>{
   case 'card':case 'other':s.page=a;break
   case 'ic':s.ic=s.ic===false;break
   case 'insertCard':if(s.points)s.page='processing';else s.popup='pointAsk';break
-  case 'returnPoints':s.guide=null;s.popup='';s.page='review';notifyAfterReview();return
   case 'complete':s.popup='';s.page='processing';break
   case 'zoom':s.large=!s.large;break
   case 'contrast':s.dark=!s.dark;break
@@ -352,10 +355,6 @@ const fastFood=(()=>{
    const el=document.getElementById('ff-'+target)
    if(el&&el.getBoundingClientRect().bottom>el.parentNode.getBoundingClientRect().bottom)el.scrollIntoView({block:'start'})
   }
- }
- function notifyAfterReview(){
-  render()
-  notifyCart('아래 포인트 적립을 누른 뒤 신용카드를 선택해 주세요.')
  }
  return {render:renderFast,click,back:backFast,due,gross}
 
