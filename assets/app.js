@@ -37,7 +37,7 @@ function reset(page='launcher',mode=''){
  render()
 }
 function launcher(){
- return '<div class="launcher"><div class="launcher-heading"><img src="learning-center.svg" alt="광주특별시 AI디지털배움터"><h1>키오스크 연습</h1></div><div class="tiles">'+
+ return '<div class="launcher"><h1>키오스크 연습</h1><div class="tiles">'+
  btn('<svg viewBox="0 0 80 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><rect x="21" y="3" width="38" height="51" rx="4"/><path d="M29 12H51V33H29ZM32 43H48M28 61H52"/></svg>식당','restaurant','tile dining')+
  btn('<svg viewBox="0 0 80 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><rect x="6" y="5" width="68" height="43" rx="5"/><path d="M30 58h20M40 48v10M20 36h40M24 32a16 16 0 0 1 32 0M40 16v-3"/></svg>테이블오더','table','tile')+
  '<div class="tile pending">준비중</div>'.repeat(6)+'</div></div>'

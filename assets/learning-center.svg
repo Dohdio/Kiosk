@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224 56" fill="#238fc8">
- <title>광주특별시 AI디지털배움터</title>
- <path d="M1 8H6.6V13.4H1Z M6.6 13.4H12.2V18.8H6.6Z M1 18.8H6.6V24.2H1Z M12 18.5H25C45 18.5 49 45 30.2 51.2V25.8L18.2 30L22.2 32.6V56L17.7 51.5H12Z"/>
- <rect x="53.5" y="1" width="116" height="17" rx="8.5"/>
- <text x="111.5" y="13.9" text-anchor="middle" font-family="Malgun Gothic,sans-serif" font-size="12" font-weight="900" fill="white" stroke="white" stroke-width=".45" textLength="59" lengthAdjust="spacingAndGlyphs">광주특별시</text>
- <path fill-rule="evenodd" d="M48 47L55.8 23.5H64.2L72 47H65L63.6 42H56.3L55 47ZM57.8 37H62.2L60 29Z M74 23.5H80.5V47H74Z"/>
- <text x="83" y="44.5" font-family="Malgun Gothic,sans-serif" font-size="24.5" font-weight="900" stroke="#238fc8" stroke-width=".9" textLength="140" lengthAdjust="spacingAndGlyphs">디지털배움터</text>
-</svg>
