@@ -1,5 +1,7 @@
 package kr.practice.kiosk;
 import android.app.Activity;
+import android.content.pm.ActivityInfo;
+import android.webkit.JavascriptInterface;
 import android.os.Bundle;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -14,7 +16,15 @@ public class Main extends Activity {
         view.setWebViewClient(new WebViewClient());
         view.getSettings().setJavaScriptEnabled(true);
         view.getSettings().setBlockNetworkLoads(true);
+        view.addJavascriptInterface(this, "KioskDisplay");
         view.loadUrl("file:///android_asset/index.html");
+    }
+
+    @JavascriptInterface
+    public void tableMode(boolean enabled) {
+        runOnUiThread(() -> setRequestedOrientation(enabled
+            ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            : ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT));
     }
 
     public void onWindowFocusChanged(boolean focused) {
@@ -23,7 +33,7 @@ public class Main extends Activity {
     }
 
     public void onBackPressed() {
-        view.evaluateJavascript("typeof s==='undefined'||s.page==='home'", result -> {
+        view.evaluateJavascript("typeof s==='undefined'||s.page==='launcher'", result -> {
             if ("true".equals(result)) finish();
             else view.evaluateJavascript("back()", null);
         });
