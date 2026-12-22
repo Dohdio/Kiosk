@@ -65,6 +65,9 @@ try {
   check(s.page==='done')
   if(stop('Done'))return
   click('print','again','pack','ticket')
+  const voucher=main.querySelector('.f-ticket img')
+  if(!voucher.complete)await new Promise(resolve=>{voucher.onload=voucher.onerror=resolve})
+  check(voucher.naturalWidth===424&&voucher.offsetWidth>0)
   if(stop('Scan'))return
   click('read','redeem 0','redeemOK','side 16','drink 32','save')
   check(s.popup==='more'&&fastFood.due()===0&&fastFood.gross()===7500)

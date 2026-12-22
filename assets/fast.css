@@ -106,6 +106,12 @@
 .f-reader,.f-read{font-size:1.32em;color:var(--r);margin:auto 0}
 .f-reader .reader{height:32vh;margin-bottom:1em}
 .f-read{background:#f6f6f6;width:77%;padding:3vh 0}
+.f-ticket-read{color:#202b39;font-size:1.16em;line-height:1.5;padding:2vh 0}
+.f-ticket-read .f-scanner{display:block;color:white;margin-bottom:2vh}
+.f-ticket-read b{color:var(--r)}
+.f-ticket{position:relative;display:block;width:min(90%,56vh);margin:1.8vh auto}
+.f-ticket img{display:block;width:100%;height:auto;border-radius:.4em}
+.f-ticket::after{content:"";position:absolute;inset:74% 1% 2% 67%;border:clamp(3px,.65vw,7px) dashed #f58210;border-radius:.3em}
 .f-scanner{background:#2f2c2c;color:white;padding:.85em 0;border:1.5vw solid #524e4d;border-radius:.4em;width:32vw;margin:auto;box-shadow:0 .45em .6em #0002}
 .f-voucher{width:42vw;padding:1em;margin:2vh auto;color:#523200;background:#ffb500;border-radius:.55em;box-shadow:0 4px 15px #0002}
 .f-voucher i{display:block;margin-top:.7em;height:5vh;background:repeating-linear-gradient(90deg,#31261b 0 2px,transparent 2px 5px,#31261b 5px 9px,transparent 9px 10px,#31261b 10px 11px,transparent 11px 14px)}

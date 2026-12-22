@@ -153,8 +153,12 @@ const fastFood=(()=>{
   ${waiting?'<div class="meter"><div></div></div><p>잠시만 기다려 주세요.</p>':card?
   btn('현금IC 우선 결제　'+(s.ic===false?'OFF':'ON'),'ic','f-switch')+
   btn(readerGuide(0)+'카드 넣기','insertCard','f-reader'):
-  btn(`<div class="f-scanner">바코드</div><div class="f-voucher">${ticket?'제품교환권':'간편결제'}<i></i></div>${ticket?'교환권 바코드 읽히기':'결제 바코드 읽히기'}`,'read','f-read')}
-  <p>${waiting?'':card?'카드 그림을 눌러 삽입해 주세요.':'바코드를 스캐너에 비추듯 그림을 눌러 주세요.'}<small>연습용으로 실제 결제되지 않습니다.</small></p></div>
+  ticket?btn(`<span class="f-scanner">바코드</span>
+   제품교환권 뒷면의 바코드를<br>키오스크 하단의 스캐너에 읽혀 주세요.
+   <span class="f-ticket"><img src="fast-voucher.png" alt="제품교환권 뒷면 오른쪽 아래 바코드" width="424" height="204"></span>
+   <b>교환권 바코드 읽히기</b>`,'read','f-read f-ticket-read'):
+  btn('<div class="f-scanner">바코드</div><div class="f-voucher">간편결제<i></i></div>결제 바코드 읽히기','read','f-read')}
+  <p>${waiting?'':card?'카드 그림을 눌러 삽입해 주세요.':ticket?'연습할 때는 교환권 그림을 눌러 주세요.':'바코드를 스캐너에 비추듯 그림을 눌러 주세요.'}<small>연습용으로 실제 결제되지 않습니다.</small></p></div>
   ${bar(cancel()+(ticket?btn('키패드','manual'):''),
   'f-controls')}`
  }
