@@ -218,7 +218,8 @@ button.home-button{display:grid;place-items:center;padding:0;background:#ffffff1
 .restaurant .checkout{background:white;border-top:1px solid #ddd;padding:.55em 1em}
 .restaurant .total{gap:1em}
 .restaurant .order{width:42%;height:5.6vh}
-.restaurant + .overlay button[data-act="pay"]{font-size:1.25em;padding:.65em 1.4em;min-width:45%}
+.restaurant + .overlay [aria-label="주문 확인"] footer{justify-content:center;align-items:stretch}
+.restaurant + .overlay [aria-label="주문 확인"] footer button{width:45%;font-size:1.25em;padding:.65em .25em}
 .restaurant .cart{background:white}
 .restaurant .empty{padding:1em}
 @supports(width:1cqh){

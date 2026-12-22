@@ -26,7 +26,11 @@ try {
  }
  if(['?review','?restaurant','?methods','?receipt','?mobile'].includes(location.search)){
   placeOrder()
-  if(location.search==='?review')click('back')
+  if(location.search==='?review'){
+   click('back')
+   const [close,pay]=document.querySelectorAll('section footer button')
+   check(close.offsetWidth===pay.offsetWidth&&close.offsetHeight===pay.offsetHeight)
+  }
   if(location.search==='?restaurant'){
    click('back','back')
    for(let c=0;c<groups.length;c++){
