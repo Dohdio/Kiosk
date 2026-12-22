@@ -83,7 +83,10 @@ try {
    await new Promise(r=>setTimeout(r,2300))
   }
   check(s.page==='done'&&document.querySelector('.answers').textContent==='예아니오')
-  if(method==='kakao'||method==='credit')click('receipt')
+  if(method==='kakao'||method==='credit'){
+   click('receipt')
+   check(document.querySelector('section h2').textContent==='영수증이 출력되었습니다.')
+  }
   click('reset')
   check(s.page==='launcher'&&!s.cart.length)
  }

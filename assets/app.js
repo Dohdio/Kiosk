@@ -247,7 +247,9 @@ function modal(){
  case 'done':
  if(s.mode==='restaurant')return receiptChoice()
  return box('주문내역','감사합니다. 주문 접수가 완료되었습니다.<h2>주문번호 '+number+'</h2>'+bill(),btn('영수증 요청','receipt','gray')+again)
- case 'receipt':return box('영수증 요청 완료','<h2 role="status">영수증 요청이 완료되었습니다.</h2>'+btn('처음으로','reset','gold'))
+ case 'receipt':
+ if(s.mode==='restaurant')return box('영수증 출력 완료','<h2 role="status">영수증이 출력되었습니다.</h2><p>아래 출력구에서 영수증을 받아 주세요.</p>'+btn('처음으로','reset','gold'))
+ return box('영수증 요청 완료','<h2 role="status">영수증 요청이 완료되었습니다.</h2>'+btn('처음으로','reset','gold'))
  default:return ''
  }
 }
