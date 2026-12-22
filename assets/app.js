@@ -139,7 +139,6 @@ function splitScreen(){
   btn('이전','back','gray')+'<span>남은 금액 '+money(total()-paidTotal())+'</span>'+
   btn('선택 결제 '+money(subtotal(s.selected)),'begin','gold',!s.selected.length),'divide')
 }
-const paymentBreakdown=()=>s.payments.map((ids,k)=>row((k+1)+'차 · '+ids.map(i=>names[s.portions[i].id]).join(', '),money(subtotal(ids)),'bill')).join('')
 function payment(){
  return box('주문&결제','<b>주문 금액 '+money(total())+'</b><h2>주문&결제 방법을 선택해주세요.</h2><div class="pay">'+['후불 주문하기','카드결제','더치페이'].map((t,i)=>btn(icon(i)+t,['later','credit','split'][i],'gold')).join('')+'</div>')
 }
@@ -225,7 +224,7 @@ function modal(){
  case 'undo':return box('더치페이 취소','<h2>진행한 가상 결제를 모두 취소할까요?</h2>취소하면 결제 방법 선택으로 돌아갑니다.',btn('계속 결제','back','gray')+btn('전체 취소','undoAll','orange round'))
  case 'insert':case 'processing':case 'remove':return cardPayment()
  case 'done':return box('주문내역','감사합니다. 주문 접수가 완료되었습니다.<h2>주문번호 '+number+'</h2>'+bill(),btn('영수증 요청','receipt','gray')+again)
- case 'receipt':return box('연습용 영수증','<h2>테이블오더 · '+number+'번</h2>'+bill()+s.method+(s.method==='더치페이'?paymentBreakdown():'')+'<p>교육용 · 실제 결제 내역이 없습니다.</p>',backBtn()+again)
+ case 'receipt':return box('영수증 요청 완료','<h2 role="status">영수증 요청이 완료되었습니다.</h2>'+btn('처음으로','reset','gold'))
  default:return ''
  }
 }
