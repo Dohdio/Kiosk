@@ -160,9 +160,10 @@ function cafeModal(){
   btn(cafeIcon('M3 11H45V19A5 5 0 0 0 45 29V37H3V29A5 5 0 0 0 3 19ZM10 18H38M10 24H38M10 30H28')+t('모바일쿠폰','Coupon')+'<small>(BARCODE)</small>','coupon','c-method')),backButton)
  case 'stamp':{
   const pad=['1','2','3','4','5','6','7','8','9',t('전체삭제','Clear'),'0','⌫']
-  return pane(t('스탬프 적립','Collect stamps'),center(`<p>${t('연습용 번호 뒷자리 <em>1234</em>를 입력해 주세요.<small>실제 전화번호는 입력하지 마세요.</small>','Enter practice digits 1234 only.')}</p>
-  <div class="c-phone"><div>010-****-${s.digits.padEnd(4,'_')}<small>${s.digits.length===4&&s.digits!=='1234'?t('1234로 다시 입력해 주세요.','Try 1234'):''}</small></div>
-  <div class="c-pad">${pad.map((v,i)=>btn(v,'digit '+i)).join('')}${btn(t('입력하기','Enter'),'stampOK','c-red',s.digits!=='1234')}</div></div>`),backButton+btn(t('건너뛰기','Skip'),'skip'))
+  const digits=s.digits.padEnd(8,'_')
+  return pane(t('스탬프 적립','Collect stamps'),center(`<p>${t('010 뒤에 <em>숫자 8자리</em>를 입력해 주세요.<small>실제 전화번호 대신 연습용 번호를 사용해 주세요.</small>','Enter 8 digits after 010.<small>Use a practice number only.</small>')}</p>
+  <div class="c-phone"><output>010-${digits.slice(0,4)}-${digits.slice(4)}</output>
+  <div class="c-pad">${pad.map((v,i)=>btn(v,'digit '+i)).join('')}${btn(t('입력하기','Enter'),'stampOK','c-red',s.digits.length!==8)}</div></div>`),backButton+btn(t('건너뛰기','Skip'),'skip'))
  }
  case 'insert':case 'processing':case 'remove':return cardPayment()
  case 'mobile':case 'scanning':return scanPayment()
@@ -177,6 +178,7 @@ function cafeModal(){
 }
 
 function cafeBack(){
+ if(s.page==='stamp')s.digits=''
  if(s.page==='done'||s.page==='receipt')return reset()
  const previous={menu:'restart',pay:'where',stamp:'pay',insert:'stamp',mobile:'stamp',processing:'insert',remove:'insert',scanning:'mobile'}
  s.page=previous[s.page]||'menu'
@@ -240,7 +242,7 @@ function cafeClick(a,arg,i){
  case 'digit':
   if(i===9)s.digits=''
   else if(i===11)s.digits=s.digits.slice(0,-1)
-  else if(s.digits.length<4)s.digits+=(i+1)%11
+  else if(s.digits.length<8)s.digits+=(i+1)%11
   break
  case 'skip':case 'stampOK':
   s.stamped=a==='stampOK';s.digits=''

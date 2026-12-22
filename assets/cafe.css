@@ -80,6 +80,7 @@
 .c-method{width:75%;height:11vh;justify-content:center;gap:.55em}
 .c-method svg,.c-method small{margin:0}
 .c-phone{width:88%;gap:3vw}
+.c-phone output{white-space:nowrap;font:600 4.3vw monospace;letter-spacing:.02em}
 .c-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:.6vw;width:46%}
 .c-pad button{height:7vh;border:1px solid #bbb}
 .c-pad button:nth-child(10){font-size:.65em}

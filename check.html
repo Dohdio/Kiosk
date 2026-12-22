@@ -63,9 +63,20 @@ try {
   if(stop('Where'))return
   click('out')
   if(stop('Pay'))return
-  click('credit','digit 0','digit 1','digit 2','digit 3')
+  click('credit','digit 0','digit 9')
+  const phone=()=>document.querySelector('.c-phone output').textContent
+  const ready=()=>!document.querySelector('[data-act="stampOK"]').disabled
+  check(phone()==='010-____-____'&&!ready())
+  click('digit 10','digit 0','digit 1','digit 2','digit 3','digit 4','digit 5')
+  check(phone()==='010-0123-456_'&&!ready())
+  click('digit 6','digit 7')
+  check(phone()==='010-0123-4567'&&ready())
+  click('digit 11')
+  check(!ready())
+  click('digit 8')
   if(stop('Stamp'))return
   click('stampOK')
+  check(s.digits==='')
   await approve()
   click('next','receipt')
   check(s.stamped&&s.page==='receipt')
