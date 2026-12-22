@@ -111,7 +111,7 @@ function renderCafe(){
  const tabs=cafeGroups.map(([k,e],i)=>btn(t(k,e),'cat '+i,i===s.cat?'chosen':''))
  const empty=!s.cart.length
  main.innerHTML=`<div class="cafe-shell" ${s.page==='menu'?'':'inert'}>
- <div class="c-top"><b>Ai Digital CAFE</b><div>${btn('한국어','ko',s.english?'':'chosen')}${btn('English','en',s.english?'chosen':'')}</div>${homeButton()}</div>
+ <div class="c-top"><b>KUKJE CAFE</b><div>${btn('한국어','ko',s.english?'':'chosen')}${btn('English','en',s.english?'chosen':'')}</div>${homeButton()}</div>
  <div class="c-tabs"><div>${tabs.slice(0,5).join("")}</div><div>${tabs.slice(5).join("")}</div></div>
  <div class="c-products">${list.slice(s.leaf*12,s.leaf*12+12).map(cafeProduct).join('')}</div>
  <div class="c-pages">
