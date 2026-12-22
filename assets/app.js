@@ -30,7 +30,7 @@ function options(x){
  })
  return '<small>'+parts.filter(Boolean).join('<br>')+'</small>'
 }
-let s,number=0,timer
+let s,number=0
 function reset(page='launcher',mode=''){
  s={page,mode,cat:0,cart:[],menuY:0,cartY:0}
  if(window.KioskDisplay)window.KioskDisplay.tableMode(mode==='table')
@@ -43,30 +43,6 @@ function launcher(){
  '<div class="tile pending">준비중</div>'.repeat(6)+'</div></div>'
 }
 const requests=['냅킨','물티슈','앞접시','물','젓가락/숟가락','직원 호출']
-let countdown
-function idle(){
- clearTimeout(timer)
- if(s.page==='launcher'||s.page==='home'||document.querySelector('#warning'))return
- timer=setTimeout(()=>{
-  const warning=document.createElement('div')
-  warning.id='warning'
-  warning.innerHTML=box('연습 종료 안내','<h2>계속 연습하시겠어요?</h2><p><b id="seconds">20</b>초 후 처음 화면으로 돌아갑니다.</p>',btn('종료','reset','gray')+btn('계속하기','resume','gold'))
-  warning.querySelector('header button').dataset.act='resume'
-  main.append(warning)
-  const deadline=Date.now()+20000
-  countdown=setInterval(()=>{
-   const left=Math.ceil((deadline-Date.now())/1000)
-   if(left<=0)reset()
-   else document.querySelector('#seconds').textContent=left
-  },250)
-  warning.querySelector('[data-act="resume"].gold').focus()
- },100000)
-}
-function resumeSession(){
- clearInterval(countdown)
- document.querySelector('#warning').remove()
- idle()
-}
 function notifyCart(message){
  const notice=document.createElement('div')
  notice.className='notice'
@@ -75,7 +51,6 @@ function notifyCart(message){
  main.append(notice)
  setTimeout(()=>notice.remove(),1700)
 }
-for(const event of ['pointerdown','touchmove','keydown','wheel'])document.addEventListener(event,idle,{passive:true})
 const total=()=>s.cart.reduce((n,x)=>n+cost(x),0)
 const sum=()=>row(s.cart.reduce((n,x)=>n+x.qty,0)+'개','<b>'+money(total())+'</b>','total')
 function product(i){
@@ -277,11 +252,9 @@ function modal(){
  }
 }
 function render(){
- clearInterval(countdown)
  clearTimeout(approvalTimer)
  if(s.page==='scanning')approvalTimer=setTimeout(()=>{finish();render()},2200)
  if(s.page==='processing')approvalTimer=setTimeout(()=>{s.page='remove';render()},2200)
- idle()
  if(s.page==='launcher'){main.innerHTML=launcher();return}
  main.innerHTML=s.page==='home'?btn('<b>주문</b>하시려면 <b>화면</b>을 <b>터치</b>해 주세요.'+(s.mode==='restaurant'?'<span class="logo">식당<b>키오스크</b></span>':logo),'start','home')+btn('‹ 키오스크 선택','reset','exit'):grid()+modal()
  if(s.page!=='home'){
@@ -294,7 +267,6 @@ function render(){
 }
 function finish(){number++;s.page='done'}
 function back(){
- if(document.querySelector('#warning'))return resumeSession()
  switch(s.page){
  case 'launcher':return
  case 'home':return reset()
@@ -327,11 +299,7 @@ main.onclick=e=>{
  const b=e.target.closest('button')
  if(!b||b.disabled)return
  const [a,arg]=b.dataset.act.split(' '),i=Number(arg)
- if(document.querySelector('#warning')){
-  if(!b.closest('#warning'))return
-  if(a==='resume')return resumeSession()
-  return reset()
- }
+
  const y=document.querySelector('.options')?.scrollTop||0
  if(s.page==='menu'){
  s.menuY=document.querySelector('.menu').scrollTop

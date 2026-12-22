@@ -22,4 +22,4 @@ Android 8 이상, 최신 Android System WebView 환경을 권장한다. 프로�
 
 PowerShell에서 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File build.ps1`을 실행한다. build/practice.jks는 로컬 테스트 서명용이다. 같은 기기에 업데이트 설치하려면 보관해야 한다. 공개 배포용 키는 별도 관리한다.
 
-build/Kiosk.apk를 USB로 태블릿에 복사하고 파일 앱에서 열어 설치한다. 설치 권한 요청이 표시되면 해당 파일 앱에만 허용하고 설치 후 해제한다. 비행기 모드에서 시작, 옵션 수정, 카드 제거, 더치페이, 영수증, 120초 자동 초기화 및 시스템 뒤로 가기를 확인한다.
+build/Kiosk.apk를 USB로 태블릿에 복사하고 파일 앱에서 열어 설치한다. 설치 권한 요청이 표시되면 해당 파일 앱에만 허용하고 설치 후 해제한다. 비행기 모드에서 시작, 옵션 수정, 카드 제거, 더치페이, 영수증, 장시간 미조작 시 주문 유지와 홈 버튼 초기화 및 시스템 뒤로 가기를 확인한다.

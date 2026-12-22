@@ -166,11 +166,16 @@ try {
  if(location.search==='?drink')click('cat 5')
  if(location.search==='?staff')click('staff')
  if(location.search==='?idle'){
-  await new Promise(r=>setTimeout(r,100500))
-  click('resume')
-  check(s.page==='menu')
-  await new Promise(r=>setTimeout(r,121000))
-  check(s.page==='launcher')
+  for(const mode of ['table','restaurant']){
+   if(mode==='restaurant')click('restaurant','start')
+   click('open 0','save','review')
+   await new Promise(r=>setTimeout(r,105000))
+   check(!document.querySelector('#warning'))
+   await new Promise(r=>setTimeout(r,495000))
+   check(s.mode===mode&&s.page==='review'&&total()===prices[0])
+   click('back','restart','reset')
+   check(s.page==='launcher'&&!s.cart.length)
+  }
  }
  document.title='PASS'
 }catch(e){document.title='ERROR '+e.message+' '+s.page}
