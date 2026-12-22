@@ -1,0 +1,353 @@
+'use strict'
+const fastFood=(()=>{
+
+ const names='전주비빔라이스버거 핫크리스피치킨버거 리아불고기베이컨 리아새우베이컨 리아사각새우더블 리아불고기 리아새우 더블치킨버거 치킨버거 더블데리버거 데리버거 더블클래식치즈버거 트리플치즈버거 미라클버거 모짜렐라인더버거 클래식치즈버거 포테이토 디지게매운돈까스(디진다) 디지게매운돈까스(양념맛) 양념감자 치즈스틱 말차빙수 팥빙수 토네이도말차쿠키 코울슬로 치킨너겟 반숙계란토핑 치즈토핑 토마토토핑 베이컨토핑 비프패티토핑 소프트콘 펩시콜라(R) 칠성사이다(R) 펩시제로(R) 펩시콜라(L) 말차라떼 아이스티(R) 레몬에이드(R) 펩시제로(L) 런치번트비프버거세트 런치핫크리스피치킨버거세트 런치리아사각새우더블세트 런치치킨버거세트(N) 런치데리세트 런치모짜렐라인더버거베이컨세트 [런치]미라클버거세트 리아불고기세트 아메리카노 카페라떼'.split(' ')
+ const prices=[7500,6400,6200,6200,6200,5100,5100,6000,4500,5200,4800,7400,8300,5800,7200,5600,
+  2300,3700,3700,2900,3100,6300,6300,3700,2300,3500,1100,800,400,700,2200,1200,
+  2000,2000,2000,2200,3500,2400,2800,2200,9600,7700,7600,6200,5600,9300,7100,7500,2500,3200]
+ const seq=(start,n)=>Array.from({length:n},(_,i)=>start+i)
+ const categories=['리아런치','추천메뉴','버거','디저트/치킨','음료/커피','행사메뉴','나만의메뉴']
+ const lists=[seq(40,7),[47,1,6,11,36,21],seq(0,16),[...seq(16,10),31],[...seq(32,8),48,49],[47,42,45,23,36,19]]
+ const buns=[['모짜번',1000],['버터번',500],['변경안함',0]]
+ const sideFees=[0,1400,1400,600,800,4000,4000,1400,0,1200]
+ const drinkFees=[0,0,0,200,1500,400,800,200]
+ const meal=x=>x.id>=40&&x.id<48
+ const burger=x=>x.id<16||meal(x)
+ const drink=x=>x.id>=32&&x.id<40||x.id>=48
+ const name=x=>(x.ticket?'교환권) ':'')+names[x.id]+(x.set&&!meal(x)?' 세트':'')
+ const price=n=>n.toLocaleString('ko-KR')
+ const amount=(label,n)=>`<div class="f-sum">${label}<b>${price(n)} 원</b></div>`
+ const choices=x=>{
+  const result=[]
+  if(x.bun!=null)result.push([...buns[x.bun],'bun',5])
+  if(x.set!=null)result.push([x.set?'세트':'버거만',x.set&&!meal(x)?2400:0,'set',x.set?47:x.id])
+  if(x.side!=null)result.push([names[x.side],sideFees[x.side-16],'side',x.side])
+  if(x.drink!=null)result.push([names[x.drink],drinkFees[x.drink-32],'drink',x.drink])
+  for(const id of x.tops)result.push([names[id],prices[id],'top',id])
+  if(x.temp!=null)result.push([[x.id>=48?'아이스':'얼음 보통',x.id>=48?'핫':'얼음 적게','얼음 없이'][x.temp],0,'temp',x.id])
+  return result
+ }
+ const extra=x=>choices(x).reduce((t,v)=>t+v[1],0)
+ const cost=x=>(prices[x.id]+extra(x))*x.qty
+ const gross=()=>s.cart.reduce((t,x)=>t+cost(x),0)
+ const credit=()=>s.cart.filter(x=>x.ticket).length*7500
+ const due=()=>Math.max(0,gross()-credit()-(s.gift||0)-(s.discount||0))
+ const pic=id=>id>=48?cafeImage(id===48?0:2):`<span class="f-pic fp${Math.floor(id/16)}" style="background-position:${id%4*100/3}% ${Math.floor(id%16/4)*100/3}%"></span>`
+ const red=(label,a,disabled=false)=>btn(label,a,'fr',disabled)
+ const bar=(content,cls='')=>`<div class="f-bar ${cls}">${content}</div>`
+ const cancel=()=>btn('취소','back','fb')
+ const option=(image,label,n,a,on)=>btn(`${image}<span>${label}</span><b>+${price(n)}</b>`,a,on?'f-picked':'')
+ const range=(ids,action,selected,fees)=>ids.map((id,i)=>option(pic(id),names[id],fees?fees[i]:prices[id],action+' '+id,selected===id||Array.isArray(selected)&&selected.includes(id))).join('')
+ const icon=path=>`<svg viewBox="0 0 80 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${path}</svg>`
+ const bun=i=>icon(`<path fill="#ffb600" d="M9 30Q9 10 40 10T71 30Z M9 41H71Q71 55 57 55H23Q9 55 9 41Z"/>${i===1?'':'<path d="M27 20l3 2m9-5 3 2m10 1 2 2"/>'}${i===0?'<path stroke="#f2aa00" d="M14 35H65"/>':''}`)
+ const placeIcons=[
+ icon('<path fill="#eee" stroke="#ccc" d="M16 27H64V32H16ZM40 32V55M31 55H49"/><path stroke="#ec1923" stroke-width="5" d="M5 18V40H23M75 18V40H57"/><path d="M5 43V56M23 43V56M75 43V56M57 43V56"/>'),
+ icon('<path fill="#ffd2ae" stroke="none" d="M21 9H53L60 54H13Z"/><path stroke="#e71922" stroke-width="6" d="M35 10V17M48 43H70"/><path d="M9 56H72M21 9H53"/>')]
+ const banners=[['MATCHA','말차 아이스샷',36,23],['BULGOGI','리아불고기 세트',5,47],['DESSERT','달콤한 한 입',21,22]]
+ function start(){
+  const [title,sub,l,r]=banners[s.slide||0]
+  return `<div class="f-start">
+  <div class="f-banner slide${s.slide||0}">${pic(l)}<div><small>LOTTERIA</small><strong>${title}</strong><b>${sub}</b></div>${pic(r)}</div>
+  ${bar(btn('◀','prev')+btn(s.paused?'▶ 재생':'Ⅱ 일시정지','pause')+btn('▶','nextAd'),'f-ad')}
+  <h2>식사 장소를 선택해 주세요</h2>
+  <div class="f-places">${btn(placeIcons[0]+'매장식사','eat')}${btn(placeIcons[1]+'포장주문','pack')}</div>
+  <div class="f-learn">${red('한국어','lang')}${btn('세트 주문 순서','lesson 0')}${btn('교환권 사용 순서','lesson 1')}</div></div>`
+ }
+ function head(){
+  const step=({review:2,card:3,other:3,processing:3,done:4})[s.page]??1
+  const steps=['포장/매장선택','메뉴선택','주문확인','결제하기','결제완료']
+  return bar(homeButton()+`<b>${s.toGo?'포장주문':'매장식사'} · 연습용</b>`+btn('× 나가기','exit'),'f-head')+
+  `<div class="f-steps" style="--progress:${(step+1)*20}%">${steps.map((t,i)=>`<span class="${i<=step?'f-on':''}"><b>${i<=step?'✓':i+1}</b>${t}</span>`).join('')}</div>`
+ }
+ function line(x,i,review){
+  return `<div class="f-line">${btn('×','removeItem '+i,'f-x')}
+  <div class="f-label">${pic(x.id)}<div>${name(x)}<b>${money(cost(x))}</b></div></div>
+  ${review?`<div class="f-items">${choices(x).map(([k,n])=>`<div>${k}<span>+${price(n)}</span></div>`).join('')}${x.ticket?'<div>교환권 사용<span>−7,500</span></div>':''}</div>`:''}
+  ${bar(btn('옵션','edit '+i,'fb')+(x.ticket?'<b>교환권 1매</b>':btn('−','minus '+i,'',x.qty===1)+`<b>${x.qty}</b>`+btn('+','plus '+i)),'f-qty')}</div>`
+ }
+ function menu(){
+  const ids=lists[s.cat]||s.favs||[]
+  return `<div class="f-menu"><div class="f-cats">${categories.map((t,i)=>btn(t,'cat '+i,i===s.cat?'fr':'')).join('')}</div>
+  <div class="f-list">${ids.map(id=>btn(pic(id)+`<span>${names[id]}</span><b>${price(prices[id])}${id>=40&&id<47?' ~':''}</b>`+(id===4?'<strong>SOLD<br>OUT</strong>':''),'product '+id,'',id===4)).join('')||'<p>메뉴를 누르고 ☆를 선택해 즐겨찾기에 추가하세요.</p>'}</div></div>
+  <div class="f-tray">
+  ${bar(`<span>주문수　${s.cart.reduce((t,x)=>t+x.qty,0)}</span>`+(s.cart.length?btn(s.fold?'장바구니 열기':'장바구니 내리기','fold'):'')+`<span>총 주문금액　${money(gross())}</span>`,'f-summary')}
+  ${s.fold?'':`<div class="f-cart">${s.cart.map((x,i)=>line(x,i,false)).join('')||'<div class="f-empty">아직 주문 내역을 담지 않았습니다.</div>'}</div>`}
+  ${bar(btn('Ⓛ 원바코드','one','f-teal')+btn('쿠폰·교환권','ticket')+red('결제','review',!s.cart.length),'f-controls')}</div>`
+ }
+
+ function group(key,title,filled,html,optional=false){
+  return `<div class="f-group" id="ff-${key}"><b>${filled?'●':'○'}　${title}</b> <small class="${optional?'fb':'fr'}">${optional?'추가 선택':'필수 선택'}</small><div>${html}</div></div>`
+ }
+ function options(){
+  const x=s.draft
+  let html=''
+  if(burger(x)){
+   if(!x.ticket)html+=group('bun','빵 업그레이드',x.bun!=null,buns.map(([t,n],i)=>option(bun(i),t,n,'bun '+i,x.bun===i)).join(''))
+   if(x.bun!=null){
+    if(!meal(x))html+=group('set','세트 선택',x.set!=null,option(bun(2),'버거만',0,'set 0',x.set===0)+option(pic(47),'세트',2400,'set 1',x.set===1))
+    if(x.set){
+     html+=group('side','세트 디저트',x.side!=null,range(seq(16,10),'side',x.side,sideFees))
+     html+=group('drink','세트 드링크',x.drink!=null,range(seq(32,8),'drink',x.drink,drinkFees))
+    }
+    if(x.set!=null)html+=group('top','토핑 선택',x.tops.length,range(seq(26,5),'top',x.tops),true)
+   }
+  }else if(drink(x)){
+   html=group('temp',x.id>=48?'온도 선택':'얼음 선택',x.temp!=null,(x.id>=48?['아이스','핫']:['얼음 보통','얼음 적게','얼음 없이']).map((t,i)=>option(pic(x.id),t,0,'temp '+i,x.temp===i)).join(''))
+  }else html='<p>선택한 메뉴를 확인하고 주문담기를 눌러 주세요.</p>'
+  return `<div class="f-detail"><div class="f-title">옵션을 선택해주세요${btn('× 나가기','back','fb')}</div>
+  <div class="f-list"><div class="f-info">${pic(x.id)}<div>${x.ticket?'교환권) 리아 불고기':names[x.id]}<b>${money(prices[x.id])} ~</b>${x.id===5?'<small>달콤한 불고기 소스와 패티의 클래식 불고기 버거</small>':''}</div>
+  ${!x.ticket?btn((s.favs||[]).includes(x.id)?'★':'☆','fav','f-star'):''}</div>${html}</div>
+  <div class="f-tray"><div class="f-summary">선택수　${choices(x).length}　　총 선택금액　${money(extra(x))}</div>
+  <div class="f-cart">${choices(x).map(([label,n,key,id])=>btn(pic(id)+`<span>${label}<b>+${price(n)}</b></span>`,'undo '+(key==='top'?id:key),'',meal(x)&&key==='set'||x.ticket&&key==='bun')).join('')}</div>
+  ${amount('총 금액'+(x.qty>1?' · '+x.qty+'개':''),cost(x))}
+  ${bar(cancel()+red(s.edit>=0?'변경하기':'주문담기','save'),'f-controls')}</div></div>`
+ }
+ function review(){
+  return `<div class="f-review"><h2>주문 내역을 확인해 주세요</h2>${s.cart.map((x,i)=>line(x,i,true)).join('')}
+  ${s.gift?btn('금액권 5,000원 적용 취소','ungift'):''}
+  ${gross()!==due()?`<p>주문금액 ${money(gross())}　할인·교환권 −${money(gross()-due())}</p>`:''}</div>
+  <div class="f-tray">${amount('총 결제금액',due())}
+  ${bar(due()?btn('기타결제','other')+btn(s.discount?'할인취소':'할인','discount')+btn(s.points?'✓ 적립신청':'Ⓛ 포인트 적립','points')+btn('현금','cash')+red('신용카드','card'):red('결제','complete'),'f-controls')}</div>`
+ }
+ const lesson=[
+  ['매장식사','버거','리아불고기','변경안함','세트','포테이토','펩시콜라(R)','주문담기','결제','신용카드','카드 넣기','아니오','영수증출력'],
+  ['포장주문','쿠폰·교환권','교환권 바코드 읽히기','교환권)리아 불고기','확인','포테이토','펩시콜라(R)','주문담기','아니오','결제','결제','영수증출력']]
+
+ // 화면 상태에서 다음 버튼을 찾아 이전 단계로 돌아가도 안내가 따라간다.
+ const actions=[
+  ['eat','cat 2','product 5','bun 2','set 1','side 16','drink 32','save','review','card','insertCard','complete','print'],
+  ['pack','ticket','read','redeem 0','redeemOK','side 16','drink 32','save','menu','review','complete','print']]
+ function coach(){
+  const g=s.guide
+  if(g==null)return
+  const x=s.draft
+  let step
+  if(s.popup){
+   if(s.popup==='choose'&&g)step=s.choice===0?4:3
+   if(s.popup==='more'&&g)step=8
+   if(s.popup==='pointAsk'&&!g)step=11
+  }else if(s.page==='place')step=0
+  else if(s.page==='menu')step=s.cart.length?(g?9:8):g||s.cat!==2?1:2
+  else if(s.page==='detail'&&(g?x.ticket:x.id===5)){
+   step=x.bun!==2?3:x.set!==1?4:x.side!==16?5:x.drink!==32?6:7
+  }else if(s.page==='scanTicket'&&g)step=2
+  else if(s.page==='review')step=g?10:9
+  else if(s.page==='card'&&!g)step=10
+  else if(s.page==='done')step=g?11:12
+  if(step==null)return
+  const control=main.querySelector(`[data-act="${actions[g][step]}"]`)
+  if(!control||control.disabled)return
+  control.classList.add('f-target')
+  control.scrollIntoView({block:'nearest'})
+  const rect=control.getBoundingClientRect()
+  const cue=document.createElement('div')
+  cue.className='f-cue'
+  cue.innerHTML=`<small>${step+1} / ${actions[g].length}</small><b>[${lesson[g][step]}]</b> 선택${btn('×','stopGuide')}`
+  cue.style[rect.top+rect.height/2>innerHeight/2?'top':'bottom']='12vh'
+  main.querySelector('.fast').append(cue)
+ }
+ function payScreen(){
+  const card=s.page==='card',ticket=s.page==='scanTicket',waiting=s.page==='processing'
+  const title=waiting?'결제 승인 중입니다':card?'카드 삽입 대기':ticket?'교환권 바코드를 스캔해 주세요':'결제 바코드를 스캔해 주세요'
+  return `<div class="f-pay"><h2>${title}</h2>${amount('결제할금액',due())}
+  ${waiting?'<div class="meter"><div></div></div><p>잠시만 기다려 주세요.</p>':card?
+  btn('현금IC 우선 결제　'+(s.ic===false?'OFF':'ON'),'ic','f-switch')+
+  btn(readerGuide(0)+'카드 넣기','insertCard','f-reader'):
+  btn(`<div class="f-scanner">바코드</div><div class="f-voucher">${ticket?'제품교환권':'간편결제'}<i></i></div>${ticket?'교환권 바코드 읽히기':'결제 바코드 읽히기'}`,'read','f-read')}
+  <p>${waiting?'':card?'카드 그림을 눌러 삽입해 주세요.':'바코드를 스캐너에 비추듯 그림을 눌러 주세요.'}<small>연습용으로 실제 결제되지 않습니다.</small></p></div>
+  ${bar(cancel()+(ticket?btn('키패드','manual'):''),
+  'f-controls')}`
+ }
+ function done(){
+  const receipt=icon('<path d="M18 4H62V60L54 54L47 60L40 54L33 60L26 54L18 60ZM26 34H54M26 42H54M30 14L35 26L40 14L45 26L50 14M28 20H52"/>')
+  return `<div class="f-done"><h2>결제가 완료되었습니다.</h2><b>주문번호</b><strong>${s.orderNo}</strong>
+  <p>출력한 주문번호표를 받아가세요.</p><small>${s.toGo?'포장주문':'매장식사'} · ${money(due())}${s.points?' · 포인트 적립 완료':''}</small>
+  ${bar(btn(receipt+'영수증출력','print')+btn(receipt+'영수증미출력','again'))}</div>`
+ }
+ const pop=(title,body,actions=red('확인','back'))=>`<div class="f-mask"><div class="f-pop" role="dialog" aria-modal="true"><h3>${title}</h3>${body}${bar(actions,'f-controls')}</div></div>`
+ function modal(){
+  switch(s.popup){
+  case 'lesson':return pop('주문 순서',`<ol>${lesson[s.lesson].map(k=>`<li>${k}</li>`).join('')}</ol>`,s.page==='place'?cancel()+red('따라하기','guide'):red('확인','back'))
+  case 'msg':return pop(s.msg,'')
+  case 'exit':case 'restart':return pop('연습을 종료할까요?','선택한 주문이 모두 지워집니다.',cancel()+red(s.popup==='exit'?'나가기':'처음으로',s.popup==='exit'?'leave':'again'))
+  case 'remove':return pop('주문에서 삭제할까요?',name(s.cart[s.pending]),cancel()+red('삭제','delete'))
+  case 'choose':return pop('제품을 선택해주세요',bar(btn(pic(5)+'교환권)리아 불고기','redeem 0',s.choice===0?'f-picked':'')+btn('<strong>₩</strong>금액권','redeem 1',s.choice===1?'f-picked':'',!!s.gift),'f-pair'),cancel()+red('확인','redeemOK',s.choice==null))
+  case 'more':return pop('추가로 입력하실 교환권이 남아있습니까?',`<div class="f-tickets">교환권 종류${s.cart.filter(x=>x.ticket).map(()=>'<p>리아불고기버거세트　7,500</p>').join('')}${s.gift?'<p>금액권　5,000</p>':''}</div>`,btn('아니오','menu','fb')+red('예','ticket'))
+  case 'pointAsk':return pop('포인트 적립','<div class="f-point">L.POINT</div><p>적립을 하시겠습니까?</p><small>번호 입력은 주문 확인의 포인트 적립에서 선택할 수 있습니다.</small>',btn('아니오','complete','fb')+red('예','returnPoints'))
+  case 'points':case 'manual':{
+   const points=s.popup==='points'
+   const pad=['1','2','3','4','5','6','7','8','9','전체지움','0','지움']
+   return pop(points?'핸드폰 번호를 입력해 주세요.':'교환권 번호 입력',`<small>${points?'실제 번호 대신 연습용 숫자 8자리를 입력하세요.':'연습용 번호 16자리를 입력하세요.'}</small>
+   <output>${points?'010 '+s.digits.padEnd(8,'_').match(/.{4}/g).join(' '):s.digits.padEnd(16,'_')}</output>
+   <div class="f-pad">${pad.map((k,i)=>btn(k,'digit '+i)).join('')}</div>`,cancel()+red('확인','digitsOK',s.digits.length!==(points?8:16)))
+  }
+  case 'cash':return pop('현금 결제','카운터에서 현금을 지불하는 연습입니다.',cancel()+red('현금 전달','complete'))
+  case 'discount':return pop('할인 선택','연습용 할인쿠폰 500원을 적용할까요?',cancel()+red('적용','apply'))
+  case 'print':return pop('영수증이 출력되었습니다.',`<p>주문번호 ${s.orderNo}</p>${s.cart.map(x=>`<p>${name(x)} × ${x.qty}　${money(cost(x))}</p>`).join('')}<b>결제금액 ${money(due())}</b>`,red('처음으로','again'))
+  default:return ''
+  }
+ }
+
+ function renderFast(){
+  const first=s.page==='place'
+  const pages={place:start,menu,detail:options,review,done}
+  const foot=bar(btn('이전','back')+btn('직원호출','staff')+btn(s.large?'기본크기':'화면확대','zoom')+btn('주문안내','lesson '+(s.toGo?1:0))+btn('고대비','contrast')+btn('음성안내','voice'),'f-foot')
+  main.innerHTML=`<div class="fast ${s.large?'f-large':''} ${s.dark?'f-dark':''}">
+  <div class="f-screen" ${s.popup?'inert':''}>${first?btn('× 나가기','leave','f-exit'):s.page==='detail'?'':head()}
+  ${(pages[s.page]||payScreen)()}${s.page==='detail'?'':foot}</div>${modal()}</div>`
+  const list=main.querySelector('.f-list,.f-review')
+  if(list)list.scrollTop=s[s.page+'Y']||0
+  const cart=main.querySelector('.f-cart')
+  if(cart)cart.scrollLeft=s.page==='detail'?1e6:s.cartY
+  coach()
+  if(first&&s.guide==null&&!s.paused&&!s.popup)approvalTimer=setTimeout(()=>click('nextAd'),5500)
+  if(s.page==='processing'&&!s.popup)approvalTimer=setTimeout(()=>{
+   s.orderNo=770+number++%230
+   s.page='done';render()
+  },1600)
+ }
+ function backFast(){
+  s.digits=''
+  if(s.popup==='print')return reset('place','fast')
+  if(s.popup)s.popup=''
+  else if(s.page==='place')return reset()
+  else if(s.page==='done')return reset('place','fast')
+  else if(s.page==='menu')s.popup='restart'
+  else if(s.page==='detail')s.page=s.from
+  else s.page=({review:'menu',scanTicket:'menu',card:'review',other:'review',processing:'review'})[s.page]||'menu'
+  render()
+ }
+ function open(id,edit=-1,ticket=false){
+  s.from=s.page
+  s.edit=edit
+  s.draft=edit>=0?{...s.cart[edit],tops:[...s.cart[edit].tops]}:{id,qty:1,tops:[],ticket}
+  if(meal(s.draft))s.draft.set=1
+  if(ticket)s.draft.bun=2
+  s.detailY=0;s.popup='';s.page='detail'
+ }
+ function toggle(list,i){
+  if(list.includes(i))list.splice(list.indexOf(i),1)
+  else list.push(i)
+ }
+ function missing(x){
+  if(drink(x)&&x.temp==null)return 'temp'
+  if(!burger(x))return ''
+  if(x.bun==null)return 'bun'
+  if(x.set==null)return 'set'
+  if(x.set&&x.side==null)return 'side'
+  if(x.set&&x.drink==null)return 'drink'
+  return ''
+ }
+ function click(a,arg,i=Number(arg)){
+  const list=main.querySelector('.f-list,.f-review')
+  if(list)s[s.page+'Y']=list.scrollTop
+  if(s.page==='menu'&&!s.fold)s.cartY=main.querySelector('.f-cart').scrollLeft
+  const x=s.draft
+  let target=''
+  const message=t=>{s.popup='msg';s.msg=t}
+  switch(a){
+  case 'back':return backFast()
+  case 'leave':return reset()
+  case 'again':return reset('place','fast')
+  case 'nextAd':case 'prev':s.slide=((s.slide||0)+(a==='prev'?2:1))%3;break
+  case 'pause':s.paused=!s.paused;break
+  case 'eat':case 'pack':s.toGo=a==='pack';if(s.guide!=null&&s.guide!==Number(s.toGo))s.guide=null;s.page='menu';break
+  case 'cat':s.cat=i;s.menuY=0;break
+  case 'product':if(i!==5||s.guide===1)s.guide=null;open(i);break
+  case 'edit':open(s.cart[i].id,i);break
+  case 'fav':s.favs=s.favs||[];toggle(s.favs,x.id);break
+  case 'bun':case 'set':case 'drink':case 'side':case 'temp':
+   x[a]=i
+   if(a==='set'&&!i){delete x.side;delete x.drink}
+   if(a==='set'||a==='side'||a==='bun')target=missing(x)
+   break
+  case 'top':toggle(x.tops,i);break
+  case 'undo':
+   if(Number.isInteger(i))toggle(x.tops,i)
+   else{
+    delete x[arg]
+    if(arg==='bun'||arg==='set'){
+     if(!meal(x))delete x.set
+     delete x.side;delete x.drink;x.tops=[]
+    }
+    target=arg
+   }
+   break
+  case 'save':
+   target=missing(x)
+   if(target&&s.guide==null){message('필수 옵션을 선택해 주세요.');break}
+   if(s.edit<0){s.cart.push(x);s.cartY=1e6}
+   else s.cart[s.edit]=x
+   s.fold=false
+   s.page=x.ticket&&s.edit<0?'menu':s.from
+   if(x.ticket&&s.edit<0)s.popup='more'
+   break
+  case 'fold':s.fold=!s.fold;break
+  case 'plus':s.cart[i].qty++;break
+  case 'minus':s.cart[i].qty--;break
+  case 'removeItem':s.pending=i;s.popup='remove';break
+  case 'delete':
+   s.cart.splice(s.pending,1);s.popup=''
+   if(!s.cart.length){s.page='menu';s.points=false;s.discount=0}
+   break
+  case 'review':s.reviewY=0;s.page='review';break
+  case 'ticket':if(s.guide===0)s.guide=null;s.popup='';s.page='scanTicket';break
+  case 'read':
+   if(s.page==='scanTicket'){s.choice=null;s.popup='choose'}
+   else s.page='processing'
+   break
+  case 'redeem':s.choice=i;break
+  case 'redeemOK':
+   if(s.choice===0)open(47,-1,true)
+   else{s.gift=5000;s.page='menu';s.popup='more'}
+   break
+  case 'menu':s.page='menu';s.popup='';break
+  case 'points':case 'manual':s.guide=null;s.digits='';s.popup=a;break
+  case 'digit':
+   if(i===9)s.digits=''
+   else if(i===11)s.digits=s.digits.slice(0,-1)
+   else if(s.digits.length<(s.popup==='points'?8:16))s.digits+=(i+1)%11
+   break
+  case 'digitsOK':
+   s.digits=''
+   if(s.popup==='points'){s.points=true;s.popup=''}
+   else{s.choice=null;s.popup='choose'}
+   break
+  case 'discount':if(s.discount)s.discount=0;else s.popup='discount';break
+  case 'apply':s.discount=500;s.popup='';break
+  case 'ungift':s.gift=0;break
+  case 'card':case 'other':s.page=a;break
+  case 'ic':s.ic=s.ic===false;break
+  case 'insertCard':if(s.points)s.page='processing';else s.popup='pointAsk';break
+  case 'returnPoints':s.guide=null;s.popup='';s.page='review';notifyAfterReview();return
+  case 'complete':s.popup='';s.page='processing';break
+  case 'zoom':s.large=!s.large;break
+  case 'contrast':s.dark=!s.dark;break
+  case 'staff':message('직원 호출을 연습했습니다.');break
+  case 'lang':message('한국어로 주문을 연습합니다.');break
+  case 'one':s.page='scanTicket';message('연습용 교환권 바코드를 읽혀 주세요.');break
+  case 'guide':s.guide=s.lesson;s.popup='';break
+  case 'stopGuide':s.guide=null;break
+  case 'lesson':s.lesson=i;s.popup='lesson';break
+  case 'voice':
+   if(window.speechSynthesis&&speechSynthesis.getVoices().some(v=>v.localService&&v.lang.startsWith('ko'))){
+    const u=new SpeechSynthesisUtterance(main.querySelector('.f-screen').innerText)
+    u.voice=speechSynthesis.getVoices().find(v=>v.localService&&v.lang.startsWith('ko'))
+    speechSynthesis.cancel();speechSynthesis.speak(u)
+   }else message('이 기기에 한국어 오프라인 음성이 없습니다. 주문안내를 이용해 주세요.')
+   break
+  default:s.popup=a
+  }
+  render()
+  if(target){
+   const el=document.getElementById('ff-'+target)
+   if(el&&el.getBoundingClientRect().bottom>el.parentNode.getBoundingClientRect().bottom)el.scrollIntoView({block:'start'})
+  }
+ }
+ function notifyAfterReview(){
+  render()
+  notifyCart('아래 포인트 적립을 누른 뒤 신용카드를 선택해 주세요.')
+ }
+ return {render:renderFast,click,back:backFast,due,gross}
+
+})()

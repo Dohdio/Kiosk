@@ -1,7 +1,8 @@
 ﻿<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="assets/style.css"><main></main>
 <link rel="stylesheet" href="assets/cafe.css">
 <base href="assets/">
-<script src="table-order.js"></script><script src="cafe.js"></script><script src="app.js"></script>
+<link rel="stylesheet" href="fast.css">
+<script src="table-order.js"></script><script src="cafe.js"></script><script src="fast.js"></script><script src="app.js"></script>
 <script>
 ;(async()=>{
 try {
@@ -20,7 +21,77 @@ try {
  }
  function check(ok){if(!ok)throw Error(JSON.stringify(s))}
  check(groups.join()==='한식,중식,양식,일식,사이드,음료')
- check(document.querySelectorAll('.tile').length===8&&document.querySelectorAll('.pending').length===5)
+ check(document.querySelectorAll('.tile').length===8&&document.querySelectorAll('.pending').length===4)
+ check(document.querySelectorAll('.tile')[3].dataset.act==='fast')
+ if(location.search.startsWith('?fast')){
+  const stop=n=>{if(location.search!=='?fast'+n)return false;document.title='PASS';return true}
+  click('fast','pause')
+  if(stop(''))return
+  if(location.search.startsWith('?fastGuide')){
+   for(const mode of [0,1]){
+    click('lesson '+mode,'guide')
+    for(let n=0;n<(mode?12:13);n++){
+     const target=main.querySelector('.f-target')
+     check(target&&!target.disabled)
+     const r=target.getBoundingClientRect()
+     check(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')===target)
+     if(stop('Guide'+mode+'x'+n))return
+     target.click()
+     if(s.page==='processing')await new Promise(r=>setTimeout(r,1750))
+    }
+    check(s.popup==='print'&&fastFood.due()===(mode?0:7500))
+    click('again')
+   }
+   document.title='PASS'
+   return
+  }
+  click('eat')
+  if(stop('Lunch'))return
+  click('cat 2')
+  if(stop('Burger'))return
+  click('product 5','bun 2','set 1')
+  if(stop('Options'))return
+  click('side 16','drink 32','save')
+  check(fastFood.due()===7500)
+  if(stop('Cart'))return
+  click('review')
+  if(stop('Review'))return
+  click('card')
+  if(stop('Card'))return
+  click('insertCard')
+  check(s.popup==='pointAsk'&&!main.querySelector('.f-pad'))
+  click('complete')
+  await new Promise(r=>setTimeout(r,1750))
+  check(s.page==='done')
+  if(stop('Done'))return
+  click('print','again','pack','ticket')
+  if(stop('Scan'))return
+  click('read','redeem 0','redeemOK','side 16','drink 32','save')
+  check(s.popup==='more'&&fastFood.due()===0&&fastFood.gross()===7500)
+  click('menu','review','complete')
+  await new Promise(r=>setTimeout(r,1750))
+  check(s.page==='done')
+  click('print','again','eat','cat 2','product 6','bun 1','set 1','side 20','drink 35','top 27','save')
+  check(fastFood.due()===9800)
+  click('edit 0','set 0','back','review','points')
+  if(stop('Points'))return
+  check(fastFood.due()===9800)
+  for(let i=0;i<8;i++)click('digit '+i)
+  click('digitsOK','card','insertCard')
+  check(s.points&&!s.digits&&s.page==='processing'&&!s.popup)
+  click('back','restart','again','pack','ticket','read','redeem 0','redeemOK','save')
+  check(s.popup==='msg'&&!s.cart.length)
+  click('back','side 19','drink 35','save','ticket','read','redeem 0','redeemOK','side 16','drink 32','save','menu','review')
+  check(fastFood.gross()===15800&&fastFood.due()===800)
+  click('removeItem 1','delete','card','insertCard','returnPoints')
+  check(s.page==='review'&&!main.querySelector('.f-pad')&&fastFood.due()===800)
+  click('points','digit 1','back')
+  check(!s.digits&&!s.points)
+  click('edit 0','side 16','drink 32','save')
+  check(s.page==='review'&&fastFood.due()===0)
+  document.title='PASS'
+  return
+ }
  check(document.querySelectorAll('.tile')[2].dataset.act==='cafe')
  if(location.search.startsWith('?cafe')){
   click('cafe')

@@ -41,7 +41,8 @@ function launcher(){
  btn('<svg viewBox="0 0 80 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><rect x="21" y="3" width="38" height="51" rx="4"/><path d="M29 12H51V33H29ZM32 43H48M28 61H52"/></svg>식당','restaurant','tile dining')+
  btn('<svg viewBox="0 0 80 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><rect x="6" y="5" width="68" height="43" rx="5"/><path d="M30 58h20M40 48v10M20 36h40M24 32a16 16 0 0 1 32 0M40 16v-3"/></svg>테이블오더','table','tile')+
  btn('<svg viewBox="0 0 80 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M14 21h44v12q0 19-22 19T14 33ZM58 24h5a9 9 0 0 1 0 18h-7M10 59h54M26 13q-5-4 0-10M37 13q-5-4 0-10M48 13q-5-4 0-10"/></svg>카페','cafe','tile coffee')+
- '<div class="tile pending">준비중</div>'.repeat(5)+'</div></div>'
+ btn('<svg viewBox="0 0 80 64" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 26C9-2 71-2 71 26ZM9 45H71Q71 59 59 59H21Q9 59 9 45ZM9 35H31L43 41L53 35H71M27 16H28M39 12H40M52 17H53"/></svg>패스트푸드','fast','tile fr')+
+ '<div class="tile pending">준비중</div>'.repeat(4)+'</div></div>'
 }
 const requests=['냅킨','물티슈','앞접시','물','젓가락/숟가락','직원 호출']
 function notifyCart(message){
@@ -259,6 +260,7 @@ function modal(){
 }
 function render(){
  clearTimeout(approvalTimer)
+ if(s.mode==='fast')return fastFood.render()
  if(s.page==='scanning')approvalTimer=setTimeout(()=>{finish();render()},2200)
  if(s.page==='processing')approvalTimer=setTimeout(()=>{s.page='remove';render()},2200)
  if(s.mode==='cafe')return renderCafe()
@@ -274,6 +276,7 @@ function render(){
 }
 function finish(){number++;s.page='done'}
 function back(){
+ if(s.mode==='fast')return fastFood.back()
  if(s.mode==='cafe')return cafeBack()
  switch(s.page){
  case 'launcher':return
@@ -309,6 +312,8 @@ main.onclick=e=>{
  const [a,arg]=b.dataset.act.split(' '),i=Number(arg)
 
  if(a==='cafe')return reset('menu','cafe')
+ if(a==='fast')return reset('place','fast')
+ if(s.mode==='fast')return fastFood.click(a,arg,i)
  if(s.mode==='cafe')return cafeClick(a,arg,i)
  const y=document.querySelector('.options')?.scrollTop||0
  if(s.page==='menu'){
