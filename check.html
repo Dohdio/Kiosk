@@ -116,6 +116,7 @@ try {
   for(const id of ids){
    click('open '+id)
    check(!!document.querySelector('[data-act="cook 1"]')===!!items[id].steak)
+   check(!!document.querySelector('.detail [data-act^="extra "]')===(groups[c]!=='음료'))
    click('save')
    check(total()===prices[id])
    click('delete 0','confirmDelete')
@@ -174,6 +175,7 @@ try {
   check(Array.from(document.querySelectorAll('.pay button'),b=>b.dataset.act).join()==='credit,split,later')
  }
  if(location.search==='?drink')click('cat 5')
+ if(location.search==='?can')click('cat 5',open('콜라'))
  if(location.search==='?staff')click('staff')
  if(location.search==='?idle'){
   for(const mode of ['table','restaurant']){

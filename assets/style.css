@@ -62,6 +62,10 @@ section:not(.detail) footer>button:only-child,.body>button[data-act="reset"]{wid
  .payment-guide .reader-layout .reader{height:42vh}
 }
 .detail{width:91%;height:86vh}
+.detail.compact{height:auto}
+.simple-product{display:flex;align-items:center;justify-content:center;gap:2em;overflow:auto}
+.simple-product .photo{width:min(34vw,36vh);aspect-ratio:1}
+.simple-product h2{margin:0 0 .35em}
 .split{display:grid;grid-template-columns:30% 70%;min-height:0;flex:1}
 .summary{background:#eee;overflow:auto}
 .summary .photo{width:100%;aspect-ratio:1}
