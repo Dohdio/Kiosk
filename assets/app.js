@@ -224,7 +224,7 @@ function modal(){
  case 'split':return splitScreen()
  case 'undo':return box('더치페이 취소','<h2>진행한 가상 결제를 모두 취소할까요?</h2>취소하면 결제 방법 선택으로 돌아갑니다.',btn('계속 결제','back','gray')+btn('전체 취소','undoAll','orange round'))
  case 'insert':case 'processing':case 'remove':return cardPayment()
- case 'done':return box('주문내역','감사합니다. 주문 접수가 완료되었습니다.<h2>주문번호 '+number+'</h2>'+bill(),btn('영수증 보기','receipt','gray')+again)
+ case 'done':return box('주문내역','감사합니다. 주문 접수가 완료되었습니다.<h2>주문번호 '+number+'</h2>'+bill(),btn('영수증 요청','receipt','gray')+again)
  case 'receipt':return box('연습용 영수증','<h2>테이블오더 · '+number+'번</h2>'+bill()+s.method+(s.method==='더치페이'?paymentBreakdown():'')+'<p>교육용 · 실제 결제 내역이 없습니다.</p>',backBtn()+again)
  default:return ''
  }
