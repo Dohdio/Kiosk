@@ -26,7 +26,16 @@ try {
  }
  if(['?restaurant','?methods','?receipt','?mobile'].includes(location.search)){
   placeOrder()
-  if(location.search==='?restaurant')click('back','back')
+  if(location.search==='?restaurant'){
+   click('back','back')
+   for(let c=0;c<groups.length;c++){
+    click('cat '+c)
+    document.querySelectorAll('.restaurant nav button,.restaurant article .name,.restaurant article .row').forEach(el=>{
+     check(el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1)
+    })
+   }
+   click('cat 0')
+  }
   if(location.search==='?receipt')click('defer','confirmLater')
   if(location.search==='?mobile')click('kakao')
   document.title='PASS'
