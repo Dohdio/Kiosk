@@ -30,6 +30,13 @@ try {
    return true
   }
   if(stop(''))return
+  click('open 0','pick type-2')
+  check(cost(s.draft)===3000&&cafeSelection(s.draft).labels.includes('라지 사이즈'))
+  click('pick type-3')
+  if(stop('Bottle'))return
+  click('save')
+  check(total()===6300&&cafeSelection(s.cart[0]).labels.includes('1L 보틀'))
+  click('clear','confirmClear')
   check(cafeGroups.map(g=>g[0]).join()==='커피,시그니처,디카페인,티,말차,에이드,스무디,프라페,디저트')
   check(new Set(cafeGroups.flatMap(g=>g[2])).size===cafeProducts.length)
   check(cafeProducts.every((p,id)=>p.ko!=='텐라떼'&&!JSON.stringify(cafeFields(id)).includes('텐크림')))

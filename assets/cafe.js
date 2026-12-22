@@ -59,7 +59,7 @@ function cafeFields(id){
  if(type!=='ice')types.push(['핫 (HOT)','Hot'])
  if(type!=='hot')types.push(['아이스 (ICED)','Iced'])
  if(type!=='hot'&&n!==6&&!([23,40,41,42,43,46,47].includes(n))){
-  types.push(['플러스 사이즈 · 아이스','Iced Plus',n===5?3100:1000],['1L 보틀 · 아이스','1L Iced',4300,true])
+  types.push(['라지 사이즈 · 아이스','Large Iced',n===5?3100:1000],['1L 보틀 · 아이스','1L Iced',4300])
  }
  const requests=[['캐리어','Carrier'],['개인컵','My cup']]
  if(coffee&&n!==15)requests.push(['1/2샷 연하게','Half strength'])
