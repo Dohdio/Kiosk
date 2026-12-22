@@ -1,0 +1,8 @@
+<resources>
+    <style name="KioskTheme" parent="@android:style/Theme.Material.Light.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:colorAccent">#087DEB</item>
+        <item name="android:windowSplashScreenBackground">@android:color/white</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/loading_ring</item>
+    </style>
+</resources>
