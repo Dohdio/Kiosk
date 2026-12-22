@@ -24,8 +24,9 @@ try {
   click('restaurant','start','open 2','save','restart','back','review','pay')
   check(document.querySelectorAll('.methods button').length===4&&!document.querySelector('[data-act="split"]'))
  }
- if(['?restaurant','?methods','?receipt','?mobile'].includes(location.search)){
+ if(['?review','?restaurant','?methods','?receipt','?mobile'].includes(location.search)){
   placeOrder()
+  if(location.search==='?review')click('back')
   if(location.search==='?restaurant'){
    click('back','back')
    for(let c=0;c<groups.length;c++){

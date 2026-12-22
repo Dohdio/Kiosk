@@ -216,7 +216,8 @@ button.home-button{display:grid;place-items:center;padding:0;background:#ffffff1
 .restaurant .subtotal{margin:0}
 .restaurant .checkout{background:white;border-top:1px solid #ddd;padding:.55em 1em}
 .restaurant .total{gap:1em}
-.restaurant .order{width:42%;height:5.6vh;background:#953538;color:white}
+.restaurant .order{width:42%;height:5.6vh;background:#b52b30;color:white}
+.restaurant + .overlay button[data-act="pay"]{background:#c82028;color:white;font-size:1.25em;padding:.65em 1.4em;min-width:45%}
 .restaurant .cart{background:white}
 .restaurant .empty{padding:1em}
 @supports(width:1cqh){
