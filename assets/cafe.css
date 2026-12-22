@@ -8,17 +8,16 @@
 .c-top div button{padding:0 .6em;font-size:.85em;border:1px solid transparent;border-radius:.4em}
 .c-top div .chosen{border-color:#995240;color:#982319}
 .c-top button.home-button{justify-self:end;color:inherit}
-.c-tabs{background:#43291d;gap:1vw;padding:.5vh .7vw;align-items:stretch}
-.c-tabs>div{display:grid;grid-template-columns:repeat(4,1fr);flex:1;gap:.4vh .8vw}
+.c-tabs{background:#43291d;gap:.4vh;padding:.5vh .7vw;align-items:stretch;flex-direction:column}
+.c-tabs>div{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;flex:1;gap:.8vw}
 .c-tabs button{background:#654334;border-radius:.4em;color:white;font-weight:bold}
 .c-tabs .chosen{color:var(--red);background:white}
-.c-tabs .arrow{background:#ae2319;width:8vw}
 .cafe-shell .arrow{font:4.8vh/1 Arial}
-.c-tabs .arrow:disabled{background:none;opacity:.25}
 .c-products{margin:1.3vh 2.6vw .7vh;display:grid;grid-template:repeat(3,minmax(148px,1fr))/repeat(4,minmax(0,1fr));overflow-y:auto;box-shadow:0 0 0 1px #ddd inset}
 .cup.sheet0{background-image:url(cafe0.png)}
 .cup.sheet1{background-image:url(cafe1.png)}
 .cup.sheet2{background-image:url(cafe2.png)}
+.cup.sheet3{background-image:url(cafe3.png);background-size:400% 200%}
 .drink-tile{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;justify-items:center;align-items:center;box-shadow:0 0 0 1px #e7e4e1 inset;font-size:clamp(13px,2.05vw,32px);letter-spacing:-.05em}
 .badges{height:1.65em;line-height:1.65em}
 .badges i{font:700 .74em Arial;letter-spacing:0;color:white;background:#087590;border-radius:1em;padding:.1em .55em;margin:.18em}

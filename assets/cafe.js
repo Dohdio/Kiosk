@@ -1,5 +1,5 @@
 'use strict'
-// 번호는 사진 시트당 16개씩, 좌측 상단부터 가로 순서다.
+// 사진은 왼쪽 위부터 가로 순서다. 기존 시트에서 사용하지 않는 32번 칸은 건너뛴다.
 const cafeProducts=[
  ['다크아메리카노','Dark Americano',2000],['미디엄아메리카노','Medium Americano',2000],
  ['카페라떼','Caffè Latte',3500],['바닐라빈라떼','Vanilla Bean Latte',4000],
@@ -13,33 +13,37 @@ const cafeProducts=[
  ['말차라떼','Matcha Latte',4300],['딸기말차라떼','Berry Matcha',4800],['크림말차라떼','Cream Matcha',4900],['말차프라페','Matcha Frappe',4900],
  ['핫초코','Hot Chocolate',3800],['딸기라떼','Strawberry Milk',4400],['고구마라떼','Sweet Potato Latte',4300],['스노우초코','Snow Cocoa',4500],
  ['크루아상','Croissant',3000],['치즈케이크','Cheesecake',4800],['초코칩쿠키','Choc Chip Cookie',2200],['초코머핀','Choc Muffin',3300],
- ['텐라떼','Ten Latte',4500],['너티크림라떼','Nut Cream Latte',4800],['솔티카라멜라떼','Salted Caramel',4700],['아인슈페너','Einspänner',4500],
+ ['너티크림라떼','Nut Cream Latte',4800],['솔티카라멜라떼','Salted Caramel',4700],['아인슈페너','Einspänner',4500],
  ['레몬에이드','Lemon Ade',3900],['자몽에이드','Grapefruit Ade',3900],['청포도에이드','Grape Ade',3900],['블루레몬에이드','Blue Lemonade',4100],
  ['망고스무디','Mango Smoothie',4800],['딸기스무디','Berry Smoothie',4800],['블루베리스무디','Blueberry Smoothie',4800],['요거트스무디','Yogurt Smoothie',4500],
- ['복숭아아이스티','Peach Iced Tea',3000],['얼그레이밀크티','Earl Grey Milk Tea',4300],['초코프라페','Choc Frappe',4900],['쿠키크림프라페','Cookie Frappe',4900]
-].map(([ko,en,price],photo)=>({ko,en,price,photo}))
+ ['복숭아아이스티','Peach Iced Tea',3000],['얼그레이밀크티','Earl Grey Milk Tea',4300],['초코프라페','Choc Frappe',4900],['쿠키크림프라페','Cookie Frappe',4900],
+ ['딸기생크림케이크','Strawberry Cake',5500],['초코케이크','Chocolate Cake',5200],
+ ['티라미수','Tiramisu',5000],['에그타르트','Egg Tart',2800],
+ ['딸기마카롱','Strawberry Macaron',2500],['초코브라우니','Brownie',3500],
+ ['마들렌','Madeleine',2300],['버터와플','Butter Waffle',3900]
+].map(([ko,en,price],id)=>({ko,en,price,photo:id<32?id:id+1}))
 for(const i of [0,2,3,4]){
  const p=cafeProducts[i]
  cafeProducts.push({...p,ko:'디카페인 '+p.ko,en:'Decaf '+p.en,price:p.price+500,decaf:true})
 }
 const cafeGroups=[
- ['겨울시즌','Winter',[24,26,27,8]],['티','Tea',[16,17,18,19,44,45]],['텐업','Ten Up',[32,33,34,35]],
  ['커피','Coffee',Array.from({length:16},(_,i)=>i)],
- ['시그니처','Signature',[32,33,34,35,8,5]],['말차','Matcha',[20,21,22,23]],
- ['디카페인','Decaf',[48,49,50,51]],['디저트','Dessert',[28,29,30,31]],
- ['에이드','Ade',[36,37,38,39]],['스무디','Smoothie',[40,41,42,43]],
- ['프라페','Frappe',[46,47,23]],['논커피','Non-coffee',[24,25,26,27,45]]
+ ['시그니처','Signature',[32,33,34,8,5,24,25,26,27]],
+ ['디카페인','Decaf',[55,56,57,58]],['티','Tea',[16,17,18,19,43,44]],
+ ['말차','Matcha',[20,21,22,23]],['에이드','Ade',[35,36,37,38]],
+ ['스무디','Smoothie',[39,40,41,42]],['프라페','Frappe',[45,46,23]],
+ ['디저트','Dessert',[28,29,30,31,47,48,49,50,51,52,53,54]]
 ]
 const cafeText=(ko,en)=>s.english?en:ko
 const cafeName=id=>cafeProducts[id][s.english?'en':'ko']
 const cafeMoney=n=>s.english?'₩'+n.toLocaleString('en-US'):money(n)
 function cafeImage(id){
  const n=cafeProducts[id].photo
- return '<span class="cup sheet'+Math.floor(n/16)+'" style="background-position:'+n%4*100/3+'% '+Math.floor(n%16/4)*100/3+'%"></span>'
+ return '<span class="cup sheet'+Math.floor(n/16)+'" style="background-position:'+n%4*100/3+'% '+Math.floor(n%16/4)*100/(n>=48?1:3)+'%"></span>'
 }
 function cafeType(id){
  const n=cafeProducts[id].photo
- if(n>=28&&n<=31)return 'food'
+ if((n>=28&&n<=31)||n>=48)return 'food'
  if([15,24,27].includes(n))return 'hot'
  if([6,21,22,23,25,32,33,34,35,44].includes(n)||n>=36&&n!==45)return 'ice'
  return 'both'
@@ -70,7 +74,7 @@ function cafeFields(id){
   fields.push({key:'sweet',title:['당도 선택','Sweetness'],one:true,values:[['기본','Regular'],['덜 달게','Less sweet'],['더 달게','Sweeter']]})
  }
  if(milk)fields.push({key:'milk',title:['우유 변경','Milk'],one:true,values:[['일반 우유','Dairy'],['오트밀크','Oat milk',500],['두유','Soy milk',500]]})
- if(milk||coffee&&n!==15)fields.push({key:'cream',title:['크림 추가','Toppings'],values:[['텐크림','Ten cream',500],['기본크림','Whipped cream',500],['크림치즈폼','Cheese foam',500],['너티크림','Nut cream',500]]})
+ if(milk||coffee&&n!==15)fields.push({key:'cream',title:['크림 추가','Toppings'],values:[['기본크림','Whipped cream',500],['크림치즈폼','Cheese foam',500],['너티크림','Nut cream',500]]})
  return fields
 }
 function cafeSelection(x){
@@ -103,12 +107,12 @@ function cafeCart(x,i){
  <b>${cafeMoney(cost(x))}</b>${btn(cafeText('삭제','Delete'),'delete '+i)}</div>`
 }
 function renderCafe(){
- const t=cafeText, start=s.cat<8?0:8, list=cafeGroups[s.cat][2]
- const tabs=cafeGroups.slice(start,start+8).map(([k,e],i)=>btn(t(k,e),'cat '+(start+i),start+i===s.cat?'chosen':'')).join('')
+ const t=cafeText, list=cafeGroups[s.cat][2]
+ const tabs=cafeGroups.map(([k,e],i)=>btn(t(k,e),'cat '+i,i===s.cat?'chosen':''))
  const empty=!s.cart.length
  main.innerHTML=`<div class="cafe-shell" ${s.page==='menu'?'':'inert'}>
  <div class="c-top"><b>TENPERCENT</b><div>${btn('한국어','ko',s.english?'':'chosen')}${btn('English','en',s.english?'chosen':'')}</div>${homeButton()}</div>
- <div class="c-tabs">${btn('‹','cat 3','arrow',!start)}<div>${tabs}</div>${btn('›','cat 8','arrow',!!start)}</div>
+ <div class="c-tabs"><div>${tabs.slice(0,5).join("")}</div><div>${tabs.slice(5).join("")}</div></div>
  <div class="c-products">${list.slice(s.leaf*12,s.leaf*12+12).map(cafeProduct).join('')}</div>
  <div class="c-pages">${btn('‹','leaf 0','arrow',!s.leaf)}<span>${s.leaf?'━ ':''}<b>━</b>${list.length>12&&!s.leaf?' ━':''}</span>${btn('›','leaf 1','arrow',list.length<=12||!!s.leaf)}</div>
  <div class="c-cart">${s.cart.map(cafeCart).join('')||cafeIcon('M15 7H8V44H40V7H33M16 4H32V11H16ZM15 20H33M15 27H33M15 34H29')}</div>

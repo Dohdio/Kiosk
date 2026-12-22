@@ -32,7 +32,7 @@ function options(x){
 }
 let s,number=0
 function reset(page='launcher',mode=''){
- s={page,mode,cat:mode==='cafe'?3:0,leaf:0,cart:[],menuY:0,cartY:0}
+ s={page,mode,cat:0,leaf:0,cart:[],menuY:0,cartY:0}
  if(window.KioskDisplay)window.KioskDisplay.tableMode(mode==='table')
  render()
 }

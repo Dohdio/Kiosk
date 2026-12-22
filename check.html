@@ -30,13 +30,26 @@ try {
    return true
   }
   if(stop(''))return
+  check(cafeGroups.map(g=>g[0]).join()==='커피,시그니처,디카페인,티,말차,에이드,스무디,프라페,디저트')
+  check(new Set(cafeGroups.flatMap(g=>g[2])).size===cafeProducts.length)
+  check(cafeProducts.every((p,id)=>p.ko!=='텐라떼'&&!JSON.stringify(cafeFields(id)).includes('텐크림')))
+  click('cat 8')
+  check(document.querySelectorAll('.drink-tile').length===12)
+  if(stop('Dessert'))return
+  for(const id of cafeGroups[8][2]){
+   check(cafeType(id)==='food')
+   click('open '+id,'pick wrap-1','pick fork-0','save')
+   check(total()===cafeProducts[id].price)
+   click('clear','confirmClear')
+  }
+  click('cat 0')
   click('leaf 1','open 15','back','leaf 0','open 5','pick request-2')
   if(stop('Options'))return
   click('pick shot-0','add shot-0','pick milk-1','pick type-2','more','save')
   check(total()===18200&&!s.cart[0].picks['request-2'])
   click('edit 0','less','back')
   check(total()===18200)
-  click('edit 0','less','save','cat 7','open 28','save')
+  click('edit 0','less','save','cat 8','open 28','save')
   check(total()===12100)
   if(stop('Cart'))return
   click('where')
@@ -50,7 +63,7 @@ try {
   click('next','receipt')
   check(s.stamped&&s.page==='receipt')
   for(const method of ['simple','coupon']){
-   click('reset','cafe','cat 8','open 36','save','where','in',method,'skip','back','skip','scan')
+   click('reset','cafe','cat 5','open 35','save','where','in',method,'skip','back','skip','scan')
    await new Promise(r=>setTimeout(r,2300))
    check(s.page==='done')
   }
