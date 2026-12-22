@@ -7,7 +7,31 @@ const names=items.map(i=>i.name)
 const prices=items.map(i=>i.price)
 const doneness=['레어','미디엄','웰던']
 const money=n=>n.toLocaleString('ko-KR')+'원'
-const unit=x=>prices[x.id]+x.extra.reduce((a,i)=>a+prices[i],0)
+function drinkFields(i){
+ if(items[i].category.name!=='음료')return []
+ const fields=[
+  ['크기',['기본',0],['라지',1000]],
+  ['얼음',['얼음 보통',0],['얼음 적게',0],['얼음 없이',0]]
+ ]
+ if(['콜라','사이다'].includes(names[i]))fields.push(['종류',['일반',0],['제로',0]])
+ if(['복숭아 아이스티','레모네이드'].includes(names[i]))fields.push(['당도',['기본 당도',0],['덜 달게',0],['더 달게',0]])
+ if(names[i]==='아이스 아메리카노')fields.push(['샷',['기본 샷',0],['연하게',0],['샷 추가',500]])
+ return fields
+}
+const selectedDrink=(x,i)=>drinkFields(i).map((field,k)=>field[x.drinks[i+'-'+k]||1])
+const componentPrice=(x,i)=>selectedDrink(x,i).reduce((n,v)=>n+v[1],prices[i])
+const unit=x=>[x.id,...x.extra].reduce((n,i)=>n+componentPrice(x,i),0)
+function drinkControls(x,i){
+ const fields=drinkFields(i)
+ if(!fields.length)return ''
+ return '<div class="drink"><strong>'+names[i]+' 옵션</strong>'+fields.map(([label,...values],k)=>{
+  const key=i+'-'+k
+  return '<div><b>'+label+'</b>'+values.map(([text,price],j)=>{
+   const on=(x.drinks[key]||1)===j+1
+   return btn((on?'✓ ':'')+text+(price?' +'+money(price):''),'drink '+key+' '+(j+1),'choice '+(on?'selected':''))
+  }).join('')+'</div>'
+ }).join('')+'</div>'
+}
 const cost=x=>unit(x)*x.qty
 const main=document.querySelector('main')
 const logo='<span class="logo">테이블<b>오더</b></span>'
@@ -19,10 +43,49 @@ function photoStyle(i){
 const picture=i=>'<span class="photo" style="'+photoStyle(i)+'"></span>'
 const btn=(label,action,cls='',disabled=false)=>'<button class="'+cls+'" data-act="'+action+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
 const row=(a,b,c='')=>'<div class="row '+c+'">'+a+b+'</div>'
-const options=x=>'<small>'+[items[x.id].steak?doneness[x.cook]:'',...x.extra.map(i=>names[i])].filter(Boolean).join(' · ')+'</small>'
+function options(x){
+ const parts=[x.id,...x.extra].map((i,j)=>{
+  const labels=selectedDrink(x,i).map(([label,p])=>label+(p?' +'+money(p):''))
+  if(items[i].steak)labels.push(doneness[x.cook])
+  if(j)labels.unshift('+ '+names[i]+' '+money(prices[i]))
+  return labels.join(' · ')
+ })
+ return '<small>'+parts.filter(Boolean).join('<br>')+'</small>'
+}
 let s,number=0,timer
 function reset(){s={page:'home',cat:0,cart:[],people:2,index:0,menuY:0,cartY:0};render()}
-function idle(){clearTimeout(timer);if(s.page!=='home')timer=setTimeout(reset,120000)}
+let countdown
+function idle(){
+ clearTimeout(timer)
+ if(s.page==='home'||document.querySelector('#warning'))return
+ timer=setTimeout(()=>{
+  const warning=document.createElement('div')
+  warning.id='warning'
+  warning.innerHTML=box('연습 종료 안내','<h2>계속 연습하시겠어요?</h2><p><b id="seconds">20</b>초 후 처음 화면으로 돌아갑니다.</p>',btn('종료','reset','gray')+btn('계속하기','resume','gold'))
+  warning.querySelector('header button').dataset.act='resume'
+  main.append(warning)
+  const deadline=Date.now()+20000
+  countdown=setInterval(()=>{
+   const left=Math.ceil((deadline-Date.now())/1000)
+   if(left<=0)reset()
+   else document.querySelector('#seconds').textContent=left
+  },250)
+  warning.querySelector('[data-act="resume"].gold').focus()
+ },100000)
+}
+function resumeSession(){
+ clearInterval(countdown)
+ document.querySelector('#warning').remove()
+ idle()
+}
+function notifyCart(message){
+ const notice=document.createElement('div')
+ notice.className='notice'
+ notice.setAttribute('role','status')
+ notice.textContent=message
+ main.append(notice)
+ setTimeout(()=>notice.remove(),1700)
+}
 for(const event of ['pointerdown','touchmove','keydown','wheel'])document.addEventListener(event,idle,{passive:true})
 const total=()=>s.cart.reduce((n,x)=>n+cost(x),0)
 const sum=()=>row(s.cart.reduce((n,x)=>n+x.qty,0)+'개','<b>'+money(total())+'</b>','total')
@@ -32,15 +95,18 @@ function product(i){
  '<div class="col"><small>'+groups[s.cat]+'</small>'+btn(names[i],open,'name')+row(money(prices[i]),btn('담기',open,'orange round'))+'</div></article>'
 }
 function cartItem(x,i){
- return '<div class="item">'+row(btn(names[x.id],'edit '+i,'name'),btn('삭제','delete '+i,'orange round'))+options(x)+
- row(btn('−','minus '+i,'',x.qty===1)+' '+x.qty+' '+btn('+','plus '+i,'',x.qty>=99),money(cost(x)),'qty')+'</div>'
+ return '<div class="item"><strong>'+names[x.id]+'</strong>'+options(x)+
+ row(btn('변경','edit '+i,'modify'),btn('삭제','delete '+i,'discard'))+
+ row(btn('−','minus '+i,'',x.qty===1)+'<b>'+x.qty+'</b>'+btn('+','plus '+i,'',x.qty>=99),'','qty')+
+ '<div class="subtotal">'+money(cost(x))+'</div></div>'
 }
 function grid(){
  return '<div class="grid"><nav>'+logo+groups.map((g,i)=>btn(g,'cat '+i,i===s.cat?'selected':'')).join('')+
  row(btn('♟<br>직원호출','staff','orange'),btn('☷<br>주문내역','list','green'))+'</nav>'+
  '<div class="menu scroll">'+lists[s.cat].map(product).join('')+'</div><aside>'+
- row('▰ 1-1',btn('처음부터','restart'),'table')+'<div class="cart scroll">'+s.cart.map(cartItem).join('')+'</div>'+
- sum()+btn('✓ 주문하기','pay','gold order',!s.cart.length)+'</aside></div>'
+ row('▰ 1-1',btn('처음부터','restart'),'table')+row('<b>장바구니</b>',btn('비우기','clear','discard',!s.cart.length),'basket')+
+ '<div class="cart scroll">'+(s.cart.map(cartItem).join('')||'<div class="empty">담은 메뉴가 없습니다.<br>메뉴에서 <b>담기</b>를<br>눌러 주세요.</div>')+'</div>'+
+ sum()+btn('✓ 주문하기','review','gold order',!s.cart.length)+'</aside></div>'
 }
 const backBtn=()=>btn('이전','back','gray')
 const dialog=(title,body,foot='',cls='')=>'<div class="overlay"><section role="dialog" aria-label="'+title+'" class="'+cls+'"><header>'+title+btn('×','back')+'</header>'+body+(foot?'<footer>'+foot+'</footer>':'')+'</section></div>'
@@ -49,16 +115,32 @@ function detail(){
  const x=s.draft,i=x.id
  const choices=items[i].category.pair.map(name=>names.indexOf(name)).filter(j=>j>=0&&j!==i)
  let content='<div class="split"><div class="summary">'+picture(i)+'<p><b>'+names[i]+'</b><br>'+money(prices[i])+'</p></div><div class="options scroll">'
+ content+=drinkControls(x,i)
  if(items[i].steak)content+='<b>굽기 선택</b><p>'+doneness.map((d,j)=>btn(d,'cook '+j,'choice '+(j===x.cook?'selected':''))).join('')+'</p>'
- content+='<p>함께 먹을 메뉴를 선택할 수 있습니다.</p>'+choices.map(j=>btn(picture(j)+names[j]+'<br>+ '+money(prices[j]),'extra '+j,'choice '+(x.extra.includes(j)?'selected':''))).join('')+'</div></div>'
- return dialog('상품정보',content,'<b>'+money(cost(x))+'</b>'+btn('× 닫기','back','gray')+btn(s.edit<0?'장바구니 담기':'변경하기','save','gold'),'detail')
+ content+='<p>함께 먹을 메뉴를 선택할 수 있습니다.</p>'+choices.map(j=>btn(picture(j)+names[j]+'<br>+ '+money(componentPrice(x,j)),'extra '+j,'choice '+(x.extra.includes(j)?'selected':''))).join('')+x.extra.map(j=>drinkControls(x,j)).join('')+'</div></div>'
+ return dialog('상품정보',content,row(btn('−','less','',x.qty===1)+'<b>'+x.qty+'</b>'+btn('+','more','',x.qty>=99),'','qty')+'<b>'+money(cost(x))+'</b>'+btn('× 닫기','back','gray')+btn(s.edit<0?'장바구니 담기':'변경하기','save','gold'),'detail')
 }
 const paths=['M24 34V9a4 4 0 0 1 8 0v16q20 -1 20 10l-5 20H25L10 34q-1 -9 14 0M13 16a15 15 0 0 1 30 0','M3 10H61V53H3ZM3 20H61V26H3Z M10 43H25','M5 5H59V59H5ZM12 19H26M19 12V26M38 19H52M12 38L25 51M12 51L25 38M38 44H52M45 37H46M45 51H46']
 const icon=i=>'<svg viewBox="0 0 64 64" fill="none" stroke="white" stroke-width="3"><path d="'+paths[i]+'"/></svg>'
 const bill=()=>s.cart.map(x=>row('<div>'+names[x.id]+options(x)+'</div>',x.qty+'개 · '+money(cost(x)),'bill')).join('')+sum()
 const shares=()=>Array.from({length:s.people},(_,i)=>Math.floor(total()/s.people)+(i<total()%s.people?1:0))
 function payment(){
- return box('주문&결제','<h2>주문&결제 방법을 선택해주세요.</h2><div class="pay">'+['후불 주문하기','카드결제','더치페이'].map((t,i)=>btn(icon(i)+t,['later','credit','split'][i],'gold')).join('')+'</div>')
+ return box('주문&결제','<b>주문 금액 '+money(total())+'</b><h2>주문&결제 방법을 선택해주세요.</h2><div class="pay">'+['후불 주문하기','카드결제','더치페이'].map((t,i)=>btn(icon(i)+t,['later','credit','split'][i],'gold')).join('')+'</div>')
+}
+let approvalTimer
+function cardPayment(){
+ const amounts=s.method==='더치페이'?shares():[total()]
+ const phase=['insert','processing','remove'].indexOf(s.page)
+ const paid=amounts.slice(0,s.index+(phase===2?1:0)).reduce((a,b)=>a+b,0)
+ const steps=['카드 삽입','승인 요청','카드 제거'].map((label,k)=>
+  '<span class="'+(phase===k?'current':phase>k?'completed':'')+'">'+(phase>k?'✓':k+1)+' '+label+'</span>').join('')
+ const messages=['아래 카드를 눌러 삽입해 주세요.','승인 중입니다. 카드를 빼지 마세요.','승인되었습니다. 카드를 빼 주세요.']
+ const split=amounts.length>1?'<p>더치페이 '+(s.index+1)+' / '+amounts.length+'명 · 남은 금액 '+money(total()-paid)+'</p>':''
+ const control=phase===1?'<div class="meter"><div></div></div>':
+  '<div class="slot"></div>'+btn(icon(1)+(phase?'카드 제거':'카드 삽입'),phase?'next':'approve','card')
+ return box('가상 카드결제 · 실제 청구 없음','<div class="steps">'+steps+'</div>'+split+
+  '<strong class="amount">'+money(amounts[s.index])+'</strong><h2 role="status">'+messages[phase]+'</h2>'+control,
+  phase===1?btn('승인 요청 취소','back','gray'):backBtn())
 }
 function modal(){
  const again=btn('처음부터','reset','gold')
@@ -66,41 +148,46 @@ function modal(){
  case 'detail':return detail()
  case 'restart':return box('연습 초기화','선택한 메뉴를 지우고 처음부터 시작할까요?',backBtn()+again)
  case 'staff':return box('직원호출','직원을 호출했습니다. (연습용)',btn('확인','back','gold'))
+ case 'delete':return box('메뉴 삭제','<h2>'+names[s.cart[s.pending].id]+' '+s.cart[s.pending].qty+'개를 삭제할까요?</h2>'+options(s.cart[s.pending]),backBtn()+btn('삭제하기','confirmDelete','orange round'))
+ case 'clear':return box('장바구니 비우기','<h2>담은 메뉴를 모두 삭제할까요?</h2>'+sum(),backBtn()+btn('모두 삭제','confirmClear','orange round'))
+ case 'review':return box('주문 확인','메뉴와 수량을 확인해 주세요.'+bill(),btn('돌아가서 수정','back','gray')+btn('결제 방법 선택','pay','gold'))
  case 'list':return box('주문내역',s.cart.length?bill():'담은 메뉴가 없습니다.',backBtn())
  case 'pay':return payment()
  case 'split':return box('더치페이','<h2>몇 명이 나누어 결제하나요?</h2>'+[2,3,4,5,6].map(i=>btn(i+'명','people '+i,'choice '+(i===s.people?'selected':''))).join('')+
  shares().map((v,i)=>row((i+1)+'번째',money(v),'bill')).join('')+sum(),backBtn()+btn('카드결제 시작','begin','gold'))
- case 'insert':case 'remove':{
- const insert=s.page==='insert'
- return box('가상 카드결제 · 실제 청구 없음','<b>'+(s.method==='더치페이'?(s.index+1)+' / '+s.people+'번째 · '+money(shares()[s.index]):money(total()))+'</b><h2>'+(insert?'카드를 눌러 삽입해 주세요.':'승인되었습니다. 카드를 빼 주세요.')+'</h2><div class="slot"></div>'+btn(icon(1)+(insert?'카드 삽입':'카드 제거'),insert?'approve':'next','card'),backBtn())
- }
- case 'done':return payment()+box('주문내역','감사합니다. 주문 접수가 완료되었습니다.<h2>주문번호 '+number+'</h2>'+bill(),btn('영수증 보기','receipt','gray')+again)
+ case 'insert':case 'processing':case 'remove':return cardPayment()
+ case 'done':return box('주문내역','감사합니다. 주문 접수가 완료되었습니다.<h2>주문번호 '+number+'</h2>'+bill(),btn('영수증 보기','receipt','gray')+again)
  case 'receipt':return box('연습용 영수증','<h2>테이블오더 · '+number+'번</h2>'+bill()+s.method+(s.method==='더치페이'?shares().map((v,i)=>row((i+1)+'번째',money(v),'bill')).join(''):'')+'<p>교육용 · 실제 결제 내역이 없습니다.</p>',backBtn()+again)
  default:return ''
  }
 }
 function render(){
+ clearInterval(countdown)
+ clearTimeout(approvalTimer)
+ if(s.page==='processing')approvalTimer=setTimeout(()=>{s.page='remove';render()},2200)
  idle()
  main.innerHTML=s.page==='home'?btn('<b>주문</b>하시려면 <b>화면</b>을 <b>터치</b>해 주세요.'+logo,'start','home'):grid()+modal()
  if(s.page!=='home'){
  document.querySelector('.menu').scrollTop=s.menuY
  document.querySelector('.cart').scrollTop=s.cartY
  if(s.page!=='menu')document.querySelector('.grid').inert=true
- if(s.page==='done')document.querySelector('.overlay').inert=true
+
  }
 }
 function finish(){number++;s.page='done'}
 function back(){
+ if(document.querySelector('#warning'))return resumeSession()
  switch(s.page){
  case 'home':return
  case 'menu':s.page='restart';break
  case 'receipt':s.page='done';break
  case 'done':reset();return
- case 'remove':s.page='insert';break
+ case 'processing':case 'remove':s.page='insert';break
  case 'insert':
  if(s.index){s.index--;s.page='remove'}
  else s.page=s.method==='더치페이'?'split':'pay'
  break
+ case 'pay':s.page='review';break
  case 'split':s.page='pay';break
  default:s.page='menu'
  }
@@ -109,7 +196,12 @@ function back(){
 main.onclick=e=>{
  const b=e.target.closest('button')
  if(!b||b.disabled)return
- const [a,arg]=b.dataset.act.split(' '),i=Number(arg)
+ const [a,arg,value]=b.dataset.act.split(' '),i=Number(arg)
+ if(document.querySelector('#warning')){
+  if(!b.closest('#warning'))return
+  if(a==='resume')return resumeSession()
+  return reset()
+ }
  const y=document.querySelector('.options')?.scrollTop||0
  if(s.page==='menu'){
  s.menuY=document.querySelector('.menu').scrollTop
@@ -122,8 +214,11 @@ main.onclick=e=>{
  case 'cat':s.cat=i;s.menuY=0;break
  case 'open':case 'edit':
  s.edit=a==='edit'?i:-1
- s.draft=a==='edit'?JSON.parse(JSON.stringify(s.cart[i])):{id:i,qty:1,cook:1,extra:[]}
+ s.draft=a==='edit'?JSON.parse(JSON.stringify(s.cart[i])):{id:i,qty:1,cook:1,extra:[],drinks:{}}
  s.page='detail';break
+ case 'drink':s.draft.drinks[arg]=Number(value);break
+ case 'more':s.draft.qty++;break
+ case 'less':s.draft.qty--;break
  case 'cook':s.draft.cook=i;break
  case 'extra':{
  const list=s.draft.extra
@@ -135,13 +230,15 @@ main.onclick=e=>{
  if(s.edit<0){s.cart.push(s.draft);s.cartY=1e7}
  else s.cart[s.edit]=s.draft
  s.page='menu';break
- case 'delete':s.cart.splice(i,1);break
+ case 'delete':s.pending=i;s.page='delete';break
+ case 'confirmDelete':s.cart.splice(s.pending,1);s.page='menu';break
+ case 'confirmClear':s.cart=[];s.page='menu';break
  case 'plus':s.cart[i].qty++;break
  case 'minus':s.cart[i].qty--;break
  case 'later':s.method='후불';finish();break
  case 'people':s.people=i;break
  case 'begin':case 'credit':s.method=a==='begin'?'더치페이':'카드결제';s.index=0;s.page='insert';break
- case 'approve':s.page='remove';break
+ case 'approve':s.page='processing';break
  case 'next':
  if(s.method==='더치페이'&&s.index+1<s.people){s.index++;s.page='insert'}
  else finish()
@@ -149,6 +246,12 @@ main.onclick=e=>{
  default:s.page=a
  }
  render()
- if(s.page==='detail')document.querySelector('.options').scrollTop=y
+ if(a==='save')notifyCart(names[s.draft.id]+' '+s.draft.qty+'개를 '+(s.edit<0?'담았습니다.':'변경했습니다.'))
+ if(a==='confirmClear'||a==='confirmDelete')notifyCart('삭제했습니다.')
+ if(s.page==='detail'){
+  const panel=document.querySelector('.options')
+  panel.scrollTop=y
+  if(a==='extra'&&s.draft.extra.includes(i)&&drinkFields(i).length)panel.scrollTop=panel.scrollHeight
+ }
 }
 reset()
