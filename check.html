@@ -20,7 +20,8 @@ try {
  check(groups.join()==='한식,중식,양식,일식,사이드,음료')
  check(document.querySelectorAll('.tile').length===8&&document.querySelectorAll('.pending').length===7)
  click('table','start')
- for(let j=0;j<5;j++){
+ check(requests[0]==='냅킨'&&requests.length===6)
+ for(let j=0;j<requests.length;j++){
   click('staff','request '+j)
   check(document.querySelector('section').textContent.includes(requests[j]))
   click('back')

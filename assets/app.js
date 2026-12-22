@@ -41,7 +41,7 @@ function launcher(){
  btn('<svg viewBox="0 0 80 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><rect x="6" y="5" width="68" height="43" rx="5"/><path d="M30 58h20M40 48v10M20 36h40M24 32a16 16 0 0 1 32 0M40 16v-3"/></svg>테이블오더','table','tile')+
  '<div class="tile pending">준비중</div>'.repeat(7)+'</div></div>'
 }
-const requests=['물티슈','앞접시','물','젓가락/숟가락','직원 호출']
+const requests=['냅킨','물티슈','앞접시','물','젓가락/숟가락','직원 호출']
 let countdown
 function idle(){
  clearTimeout(timer)
