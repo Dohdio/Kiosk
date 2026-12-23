@@ -11,7 +11,6 @@ const unit=x=>x.extra.reduce((sum,id)=>sum+prices[id],prices[x.id])
 const cost=x=>('picks' in x?cafeSelection(x).price:unit(x))*x.qty
 const main=document.querySelector('main')
 const logo='<span class="logo">테이블<b>오더</b></span>'
-document.title='키오스크 연습'
 function photoStyle(i){
  const n=items[i].photo
  const sheet=tableOrder.sheets[Math.floor(n/9)]
@@ -42,7 +41,8 @@ function launcher(){
  btn('<svg viewBox="0 0 80 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><rect x="6" y="5" width="68" height="43" rx="5"/><path d="M30 58h20M40 48v10M20 36h40M24 32a16 16 0 0 1 32 0M40 16v-3"/></svg>테이블오더','table','tile')+
  btn('<svg viewBox="0 0 80 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M14 21h44v12q0 19-22 19T14 33ZM58 24h5a9 9 0 0 1 0 18h-7M10 59h54M26 13q-5-4 0-10M37 13q-5-4 0-10M48 13q-5-4 0-10"/></svg>카페','cafe','tile coffee')+
  btn('<svg viewBox="0 0 80 64" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 26C9-2 71-2 71 26ZM9 45H71Q71 59 59 59H21Q9 59 9 45ZM9 35H31L43 41L53 35H71M27 16H28M39 12H40M52 17H53"/></svg>패스트푸드','fast','tile fr')+
- '<div class="tile pending">준비중</div>'.repeat(4)+'</div></div>'
+ btn('<svg viewBox="0 0 80 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><path d="M31 6h18v17h17v18H49v17H31V41H14V23h17Z"/></svg>병원','hospital','tile h-tile')+
+ '<div class="tile pending">준비중</div>'.repeat(3)+'</div></div>'
 }
 const requests=['냅킨','물티슈','앞접시','물','젓가락/숟가락','직원 호출']
 function notifyCart(message){
@@ -67,8 +67,8 @@ function cartItem(x,i){
  '<div class="subtotal">'+money(cost(x))+'</div></div>'
 }
 // 모든 키오스크 상단 바에서 같은 초기화 버튼을 사용한다.
-function homeButton(){
- return '<button class="home-button" data-act="restart" aria-label="처음부터" title="처음부터">'+
+function homeButton(action='restart',label='처음부터'){
+ return `<button class="home-button" data-act="${action}" aria-label="${label}" title="${label}">`+
   '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+
   '<path d="M2 11 12 2.5 22 11M5 9v12h5v-7h4v7h5V9"/></svg></button>'
 }
@@ -233,10 +233,9 @@ function cardPayment(){
   phase===1?btn('승인 요청 취소','back','gray'):backBtn(),'payment-guide')
 }
 function modal(){
- const again=btn('처음부터','reset','gold')
  switch(s.page){
  case 'detail':return detail()
- case 'restart':return box('연습 초기화','선택한 메뉴를 지우고 처음부터 시작할까요?',backBtn()+again)
+ case 'restart':return box('연습 초기화','선택한 메뉴를 지우고 처음부터 시작할까요?',backBtn()+btn('처음으로','reset','gold'))
  case 'staff':return box('직원호출','<h2>필요한 항목을 선택해 주세요.</h2><div class="requests">'+requests.map((t,i)=>btn(t,'request '+i,'choice')).join('')+'</div>',btn('× 닫기','back','gray'))
  case 'requested':return box('요청 완료','<h2>'+requests[s.request]+' 요청을 접수했습니다.</h2>연습용으로 실제 전송되지 않습니다.',btn('확인','back','gold'))
  case 'delete':return box('메뉴 삭제','<h2>'+names[s.cart[s.pending].id]+' '+s.cart[s.pending].qty+'개를 삭제할까요?</h2>'+options(s.cart[s.pending]),backBtn()+btn('삭제하기','confirmDelete','orange round'))
@@ -251,7 +250,8 @@ function modal(){
  case 'defer':return box('후불결제','<h2>'+money(total())+'</h2>식사 후 계산대에서 결제하시겠습니까?',backBtn()+btn('주문 확정','confirmLater','gold'))
  case 'done':
  if(s.mode==='restaurant')return receiptChoice()
- return box('주문내역','감사합니다. 주문 접수가 완료되었습니다.<h2>주문번호 '+number+'</h2>'+bill(),btn('영수증 요청','receipt','gray')+again)
+ return dialog('주문내역','<div class="body">감사합니다. 주문 접수가 완료되었습니다.<h2>주문번호 '+number+'</h2>'+bill()+'</div>',
+  btn('영수증 요청','receipt','gray')+btn('다시하기','table','gold')+homeButton('reset','메인메뉴'),'table-done')
  case 'receipt':
  if(s.mode==='restaurant')return box('영수증 출력 완료','<h2 role="status">영수증이 출력되었습니다.</h2><p>아래 출력구에서 영수증을 받아 주세요.</p>'+btn('처음으로','reset','gold'))
  return box('영수증 요청 완료','<h2 role="status">영수증 요청이 완료되었습니다.</h2>'+btn('처음으로','reset','gold'))
@@ -260,6 +260,7 @@ function modal(){
 }
 function render(){
  clearTimeout(approvalTimer)
+ if(s.mode==='hospital')return hospital.renderScreen()
  if(s.mode==='fast')return fastFood.render()
  if(s.page==='scanning')approvalTimer=setTimeout(()=>{finish();render()},2200)
  if(s.page==='processing')approvalTimer=setTimeout(()=>{s.page='remove';render()},2200)
@@ -276,6 +277,7 @@ function render(){
 }
 function finish(){number++;s.page='done'}
 function back(){
+ if(s.mode==='hospital')return hospital.back()
  if(s.mode==='fast')return fastFood.back()
  if(s.mode==='cafe')return cafeBack()
  switch(s.page){
@@ -299,7 +301,7 @@ function back(){
 }
 main.addEventListener('pointerdown',e=>{
  const button=e.target.closest('button')
- if(!button||button.disabled||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ if(!button||button.disabled||button.matches('.f-ticket-read')||matchMedia('(prefers-reduced-motion: reduce)').matches)return
  const tap=document.createElement('span')
  tap.className='tap'
  tap.style.cssText='width:46px;height:46px;left:'+(e.clientX-23)+'px;top:'+(e.clientY-23)+'px'
@@ -310,9 +312,11 @@ main.onclick=e=>{
  const b=e.target.closest('button')
  if(!b||b.disabled)return
  const [a,arg]=b.dataset.act.split(' '),i=Number(arg)
+ if(a==='hospital')return reset('lobby','hospital')
+ if(s.mode==='hospital')return hospital.click(a,arg)
 
  if(a==='cafe')return reset('menu','cafe')
- if(a==='fast')return reset('place','fast')
+ if(a==='fast')return reset('advert','fast')
  if(s.mode==='fast')return fastFood.click(a,arg,i)
  if(s.mode==='cafe')return cafeClick(a,arg,i)
  const y=document.querySelector('.options')?.scrollTop||0

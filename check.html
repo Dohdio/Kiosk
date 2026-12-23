@@ -2,6 +2,7 @@
 <link rel="stylesheet" href="assets/cafe.css">
 <base href="assets/">
 <link rel="stylesheet" href="fast.css">
+<link rel="stylesheet" href="hospital.css"><script src="hospital.js"></script>
 <script src="table-order.js"></script><script src="cafe.js"></script><script src="fast.js"></script><script src="app.js"></script>
 <script>
 ;(async()=>{
@@ -12,31 +13,203 @@ try {
   await new Promise(r=>setTimeout(r,2300))
   check(s.page==='remove')
  }
+ let ticketRect
  function click(...actions){
   for(const a of actions){
    const b=document.querySelector('button[data-act="'+a+'"]')
    if(!b||b.disabled||!b.offsetWidth)throw Error(a)
+   if(b.matches('.f-ticket-read'))ticketRect=b.getBoundingClientRect()
    b.click()
   }
  }
  function check(ok){if(!ok)throw Error(JSON.stringify(s))}
+ async function waitForTicket(){
+  const button=main.querySelector('.f-scanning')
+  check(button?.disabled&&!s.popup)
+  check(getComputedStyle(button.querySelector('.f-ticket'),'::before').animationName==='ticket-sweep')
+  function checkBox(){
+   const rect=button.getBoundingClientRect()
+   check(['x','y','width','height'].every(k=>rect[k]===ticketRect[k]))
+  }
+  checkBox()
+  await new Promise(r=>setTimeout(r,1750))
+  checkBox()
+  const status=button.querySelector('.f-ticket-status')
+  check(!s.popup&&status.textContent==='인식 완료')
+  const coupon=status.parentElement
+  check(Math.abs(2*status.offsetLeft+status.offsetWidth-coupon.offsetWidth)<=2)
+  check(Math.abs(2*status.offsetTop+status.offsetHeight-coupon.offsetHeight)<=2)
+  await new Promise(r=>setTimeout(r,1000))
+  check(s.popup==='choose')
+ }
  check(groups.join()==='한식,중식,양식,일식,사이드,음료')
- check(document.querySelectorAll('.tile').length===8&&document.querySelectorAll('.pending').length===4)
+ check(document.querySelectorAll('.tile').length===8&&document.querySelectorAll('.pending').length===3)
  check(document.querySelectorAll('.tile')[3].dataset.act==='fast')
+ if(location.search.startsWith('?hospital')){
+  const stop=page=>{
+   check(s.page===page)
+   check(main.querySelector('.h-top b').textContent==='국제종합병원')
+   if(page==='patient')check(main.querySelector('.h-person b').textContent==='홍길동')
+   for(const slip of main.querySelectorAll('.h-slip'))check(slip.textContent.includes('환자명 홍길동'))
+   if(page==='confirm'||page==='bill')check(main.querySelector('dd').textContent==='홍길동/남성')
+   const stage={entry:1,patient:2,confirm:3,registered:4,ticket:4,scanner:1,reading:1,bill:2,docs:2,card:3,paid:4,papers:4}[page]
+   if(stage)check(main.querySelector('.h-progress i:nth-child('+stage+').active'))
+   if(page==='ticket')check(main.querySelector('.h-slip').textContent.includes('국제종합병원'))
+   const screen=main.querySelector('.h-screen').getBoundingClientRect()
+   for(const el of main.querySelectorAll('.h-screen button,.h-body>dl,.h-panel,.h-paper')){
+    const r=el.getBoundingClientRect()
+    if(r.top<screen.top-1||r.bottom>screen.bottom+1||r.left<screen.left-1||r.right>screen.right+1)throw Error(page+' overflow '+el.className)
+    if(el.matches('button:enabled')&&!el.closest('[inert]')&&!el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))throw Error(page+' covered '+el.dataset.act)
+   }
+   if(location.search==='?hospital-'+page){document.title='PASS';return true}
+  }
+  click('hospital')
+  if(stop('lobby'))return
+  click('register')
+  if(stop('entry'))return
+  const type=n=>click(...Array(n).fill('num 1'))
+  type(8)
+  check(main.querySelector('output').textContent==='010-1111-1111'&&main.querySelector('[data-act=lookup]').disabled)
+  click('id')
+  type(13)
+  click('consent','erase')
+  check(main.querySelector('[data-act=lookup]').disabled)
+  type(1)
+  check(main.querySelector('output').textContent==='111111-*******')
+  click('lookup')
+  if(stop('patient'))return
+  click('select')
+  if(stop('confirm'))return
+  click('submit')
+  if(stop('registered')){clearTimeout(approvalTimer);return}
+  check(main.querySelector('.h-feed .h-slip')&&!main.querySelector('[data-act="collect"]'))
+  await new Promise(r=>setTimeout(r,3050))
+  if(stop('ticket'))return
+  main.querySelector('.h-bottom button').click()
+  check(s.page==='lobby'&&main.querySelector('.h-start'))
+  click('billing')
+  if(stop('scanner'))return
+  const slips=[...main.querySelectorAll('.h-flip')]
+  const starts=slips.map(p=>p.getBoundingClientRect())
+  main.querySelector('.h-moving').click()
+  check(s.page==='reading'&&main.querySelector('.h-machine .h-turn')&&!main.querySelector('.h-demo .h-flip'))
+  check(getComputedStyle(main.querySelector('.h-demo .h-arrow')).visibility==='visible')
+  for(const paper of main.querySelectorAll('.h-turn')){
+   const start=starts[slips.indexOf(paper)]
+   let x=start.left+start.width/2
+   for(const animation of paper.getAnimations()){
+    animation.pause()
+    for(const t of [.25,.45,.5,.55,.75]){
+     animation.currentTime=animation.effect.getTiming().duration*t
+     const rect=paper.getBoundingClientRect()
+     check(Math.abs(rect.top+rect.height/2-start.top-start.height/2)<2)
+     check(rect.left+rect.width/2<x)
+     x=rect.left+rect.width/2
+    }
+    animation.finish()
+   }
+   const lens=paper.closest('.h-demo,.h-machine').querySelector('.h-reader').getBoundingClientRect()
+   const code=paper.querySelector('.h-code').getBoundingClientRect()
+   check(Math.abs(code.left+code.width/2-lens.left-lens.width/2)<2)
+   check(Math.abs(code.top+code.height/2-lens.top-lens.height/2)<2)
+   check(new DOMMatrix(getComputedStyle(paper).transform).m11<0)
+  }
+  for(let n=0;n<18&&!main.querySelector('.h-recognized');n++)await new Promise(r=>setTimeout(r,100))
+  check(main.querySelector('.h-recognized .h-scan-ok')?.textContent==='인식완료')
+  if(stop('reading')){clearTimeout(approvalTimer);return}
+  await new Promise(r=>setTimeout(r,1100))
+  if(stop('bill'))return
+  check([...main.querySelectorAll('dt')].map(el=>el.textContent).join()==='이름/성별,진료일,결제금액,보험제출서류')
+  check(main.querySelector('dd .h-select-docs').textContent==='선택하기')
+  click('docs','doc 0','doc 1','doc 2')
+  if(stop('docs'))return
+  click('saveDocs')
+  check(s.page==='bill'&&s.docs.length===3)
+  click('docs','doc 0')
+  back()
+  check(s.page==='bill'&&s.docs.length===3)
+  click('card')
+  if(stop('card'))return
+  back()
+  check(s.page==='bill')
+  click('card')
+  const card=main.querySelector('.h-plastic')
+  const initialCard=card.getBoundingClientRect()
+  check(!card.textContent&&card.getAttribute('aria-label')==='카드 넣기')
+  card.click()
+  check(s.page==='paying')
+  check(getComputedStyle(main.querySelector('.h-bank')).animationName==='none')
+  check(getComputedStyle(main.querySelector('.h-plastic')).animationName==='h-feed')
+  const moving=main.querySelector('.h-plastic')
+  const feed=moving.getAnimations()[0]
+  const slot=main.querySelector('.h-card-track').getBoundingClientRect()
+  check(getComputedStyle(moving.parentElement).overflow==='hidden')
+  feed.pause()
+  let lastTop=initialCard.top
+  for(const fraction of [.25,.5,1]){
+   feed.currentTime=feed.effect.getTiming().duration*fraction
+   const rect=moving.getBoundingClientRect()
+   check(rect.top<lastTop&&Math.abs(rect.height-initialCard.height)<.01&&rect.bottom>slot.top)
+   lastTop=rect.top
+   if(location.search==='?hospital-insert'&&fraction===.5){
+    clearTimeout(approvalTimer)
+    document.title='PASS'
+    return
+   }
+  }
+  feed.finish()
+  await new Promise(r=>setTimeout(r,1900))
+  if(stop('paid'))return
+  click('print yes')
+  if(stop('papers'))return
+  for(const label of ['영수증','진료비 영수증','진료비 세부내역서','환자보관용 처방전']){
+   check(main.querySelector('.h-paper h2').textContent===label)
+   check(main.querySelector('.h-paper dd').textContent==='홍길동/남성')
+   check(main.querySelector('.h-paper small').textContent.includes('국제종합병원'))
+   click('collect')
+  }
+  click('billing','manual','consent')
+  type(8)
+  click('lookup','select','card','insert')
+  await new Promise(r=>setTimeout(r,1900))
+  click('print no','exit')
+  check(s.page==='launcher')
+  document.title='PASS'
+  return
+ }
  if(location.search.startsWith('?fast')){
   const stop=n=>{if(location.search!=='?fast'+n)return false;document.title='PASS';return true}
-  click('fast','pause')
+  click('fast')
+  check(main.querySelector('.f-splash > .home-button[data-act="leave"] svg'))
+  check(main.querySelector('.f-visible.slide1')&&!main.querySelector('.f-places,.f-foot'))
+  if(stop('Ad'))return
+  if(location.search==='?fastAds'){
+   for(const i of [2,0,1]){
+    await new Promise(r=>setTimeout(r,5050))
+    check(main.querySelector('.f-visible.slide'+i))
+   }
+   click('leave','confirmLeave','fast')
+  }
+  click('beginOrder','pause')
+  check(main.querySelector('.f-screen > .home-button[data-act="leave"] svg'))
+  click('leave')
+  check(main.querySelector('.overlay .body').textContent==='주문을 취소하고 처음으로 돌아갈까요?')
+  main.querySelector('.overlay header button').click()
+  check(!s.popup&&s.page==='place')
+  check(main.querySelector('.f-places')&&!main.querySelector('.f-posters'))
   if(stop(''))return
   if(location.search.startsWith('?fastGuide')){
    for(const mode of [0,1]){
     click('lesson '+mode,'guide')
-    for(let n=0;n<(mode?12:13);n++){
+    for(let n=0;n<13;n++){
      const target=main.querySelector('.f-target')
      check(target&&!target.disabled)
      const r=target.getBoundingClientRect()
      check(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')===target)
      if(stop('Guide'+mode+'x'+n))return
+     if(target.matches('.f-ticket-read'))ticketRect=target.getBoundingClientRect()
      target.click()
+     if(main.querySelector('.f-scanning'))await waitForTicket()
      if(s.page==='processing')await new Promise(r=>setTimeout(r,1750))
     }
     check(s.popup==='print'&&fastFood.due()===(mode?0:7500))
@@ -45,7 +218,11 @@ try {
    document.title='PASS'
    return
   }
-  click('eat')
+  click('pack')
+  check(main.querySelector('.f-head .f-restart').textContent==='다시하기')
+  click('leave','confirmLeave')
+  check(s.page==='launcher'&&main.querySelector('.launcher'))
+  click('fast','beginOrder','eat')
   if(stop('Lunch'))return
   click('cat 2')
   if(stop('Burger'))return
@@ -54,6 +231,12 @@ try {
   click('side 16','drink 32','save')
   check(fastFood.due()===7500)
   if(stop('Cart'))return
+  click('leave')
+  check(main.querySelector('.overlay footer .c-red').textContent==='처음으로')
+  main.querySelector('.overlay footer button').click()
+  check(!s.popup&&s.page==='menu'&&fastFood.due()===7500)
+  click('restart','back')
+  check(s.page==='menu'&&fastFood.due()===7500)
   click('review')
   if(stop('Review'))return
   click('card')
@@ -64,14 +247,57 @@ try {
   await new Promise(r=>setTimeout(r,1750))
   check(s.page==='done')
   if(stop('Done'))return
-  click('print','again','pack','ticket')
+  click('print','again','eat','ticket')
+  function checkTicketLesson(place){
+   click('lesson 1')
+   const steps=[...main.querySelectorAll('.f-pop li')].map(item=>item.textContent)
+   check(steps[0]===place&&steps.includes('쿠폰·교환권'))
+   check(steps[steps.indexOf('리아불고기')+1]==='포테이토'&&!steps.includes('변경안함')&&!steps.includes('세트'))
+   click('back')
+  }
+  checkTicketLesson('매장식사')
   const voucher=main.querySelector('.f-ticket img')
   if(!voucher.complete)await new Promise(resolve=>{voucher.onload=voucher.onerror=resolve})
   check(voucher.naturalWidth===424&&voucher.offsetWidth>0)
   if(stop('Scan'))return
-  click('read','redeem 0','redeemOK','side 16','drink 32','save')
+  click('read')
+  await waitForTicket()
+  const tickets=main.querySelectorAll('.f-pair button')
+  check(tickets.length===1&&tickets[0].textContent==='무상) 버거세트교환권')
+  function checkTicketShape(){
+   const card=main.querySelector('.f-pair button')
+   const rect=card.getBoundingClientRect()
+   const row=card.parentElement.getBoundingClientRect()
+   check(Math.abs(rect.width-rect.height)<1&&Math.abs(rect.left+rect.right-row.left-row.right)<2)
+   check(card.scrollHeight<=card.clientHeight&&card.scrollWidth<=card.clientWidth)
+  }
+  checkTicketShape()
+  click('redeem 0')
+  checkTicketShape()
+  click('redeemOK')
+  check(main.querySelector('#ff-ticketBurger + #ff-side'))
+  const burgerFees=[0,0,500,700,800,1400,1000,1000,1000,1100,1400,2300]
+  check(main.querySelectorAll('#ff-ticketBurger button').length===burgerFees.length)
+  for(const [i,fee] of burgerFees.entries()){
+   click('ticketBurger '+i)
+   check(main.querySelectorAll('#ff-ticketBurger .f-picked').length===1)
+   check(main.querySelector('.f-detail .f-sum b').textContent.replace(' ','')===money(7500+fee))
+  }
+  click('undo ticketBurger','side 16','drink 32','save')
+  check(s.popup==='msg'&&!s.cart.length)
+  click('back','ticketBurger 0','save')
   check(s.popup==='more'&&fastFood.due()===0&&fastFood.gross()===7500)
-  click('menu','review','complete')
+  const row=main.querySelector('.f-tickets p')
+  check(row.firstElementChild.textContent==='리아불고기버거세트'&&row.lastElementChild.textContent==='7,500')
+  check(row.firstElementChild.getBoundingClientRect().right<row.lastElementChild.getBoundingClientRect().left)
+  click('menu')
+  checkTicketLesson('매장식사')
+  check(main.querySelector('[data-act="minus 0"]').disabled&&main.querySelector('.f-qty b').textContent==='1')
+  click('plus 0')
+  check(main.querySelector('.f-qty b').textContent==='2'&&fastFood.gross()===15000&&fastFood.due()===7500)
+  click('review','minus 0')
+  check(main.querySelector('.f-qty b').textContent==='1'&&fastFood.due()===0)
+  click('complete')
   await new Promise(r=>setTimeout(r,1750))
   check(s.page==='done')
   click('print','again','eat','cat 2','product 6','bun 1','set 1','side 20','drink 35','top 27','save')
@@ -82,9 +308,22 @@ try {
   for(let i=0;i<8;i++)click('digit '+i)
   click('digitsOK','card','insertCard')
   check(s.points&&!s.digits&&s.page==='processing'&&!s.popup)
-  click('back','restart','again','pack','ticket','read','redeem 0','redeemOK','save')
+  click('back','restart','again')
+  check(s.page==='place'&&!s.cart.length&&main.querySelector('.f-places'))
+  click('pack','ticket','read')
+  await waitForTicket()
+  click('redeem 0','redeemOK','save')
   check(s.popup==='msg'&&!s.cart.length)
-  click('back','side 19','drink 35','save','ticket','read','redeem 0','redeemOK','side 16','drink 32','save','menu','review')
+  click('back','ticketBurger 1','side 19','drink 35','save','ticket','read')
+  await waitForTicket()
+  click('redeem 0','redeemOK','ticketBurger 11','side 16','drink 32','save')
+  const rows=main.querySelectorAll('.f-tickets p')
+  check(rows.length===2&&rows[0].firstElementChild.textContent==='리아새우버거세트')
+  check([...rows].every(r=>r.lastElementChild.textContent==='7,500'&&r.scrollWidth<=r.clientWidth))
+  click('menu','review')
+  checkTicketLesson('포장주문')
+  check(fastFood.due()===3100&&main.querySelector('.f-review').textContent.includes('리아새우'))
+  click('edit 1','ticketBurger 0','save')
   check(fastFood.gross()===15800&&fastFood.due()===800)
   click('removeItem 1','delete','card','insertCard','points')
   check(s.page==='card'&&main.querySelector('.f-pad')&&fastFood.due()===800)
@@ -197,8 +436,15 @@ try {
   document.title='PASS'
   return
  }
+ function checkHomeDialog(){
+  click('restart')
+  check(main.querySelector('footer .gold[data-act="reset"]').textContent==='처음으로')
+  click('back')
+ }
  function placeOrder(){
-  click('restaurant','start','open 2','save','restart','back','review','pay')
+  click('restaurant','start','open 2','save')
+  checkHomeDialog()
+  click('review','pay')
   check(document.querySelectorAll('.methods button').length===4&&!document.querySelector('[data-act="split"]'))
  }
  if(['?review','?restaurant','?methods','?receipt','?mobile','?printed'].includes(location.search)){
@@ -246,7 +492,7 @@ try {
   check(s.page==='launcher'&&!s.cart.length)
  }
  click('table','start')
- click('restart','back')
+ checkHomeDialog()
  check(requests[0]==='냅킨'&&requests.length===6)
  for(let j=0;j<requests.length;j++){
   click('staff','request '+j)
@@ -304,7 +550,12 @@ try {
  check(s.page==='launcher'&&s.cart.length===0)
  click('table','start','open 2','save','review','pay','later')
  check(number===7&&s.page==='done')
- click('reset','table','start')
+ const tableHome=main.querySelector('.table-done footer .home-button')
+ check(tableHome.dataset.act==='reset'&&tableHome.offsetWidth===tableHome.offsetHeight)
+ check(main.querySelector('.table-done .gold').textContent==='다시하기')
+ click('table')
+ check(s.mode==='table'&&s.page==='home'&&!s.cart.length)
+ click('start')
  if(location.search==='?split')click('open 0',add('계란말이'),'save','cat 1',open('짜장면'),'save','cat 5',open('콜라'),'save','review','pay','split','pick 0','pick 1')
  if(['?card','?remove','?processing','?share'].includes(location.search)){
   click('open 2','save','review','pay')
