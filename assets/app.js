@@ -7,42 +7,50 @@ const names=items.map(i=>i.name)
 const prices=items.map(i=>i.price)
 const doneness=['레어','미디엄','웰던']
 const money=n=>n.toLocaleString('ko-KR')+'원'
-const unit=x=>x.extra.reduce((sum,id)=>sum+prices[id],prices[x.id])
-const cost=x=>('picks' in x?cafeSelection(x).price:unit(x))*x.qty
+const cost=x=>('picks' in x?cafeSelection(x).price:prices[x.id])*x.qty
 const main=document.querySelector('main')
 const logo='<span class="logo">테이블<b>오더</b></span>'
 function photoStyle(i){
  const n=items[i].photo
  const sheet=tableOrder.sheets[Math.floor(n/9)]
  const rows=sheet==='cans.png'?2:3
- return '--sheet:url('+sheet+');--size:300% '+rows*100+'%;--p:'+n%3*50+'% '+Math.floor(n%9/3)*100/(rows-1)+'%'
+ // specials 가운데 줄 아래로 비치는 다음 줄의 접시 테두리를 가린다.
+ const edge=sheet==='specials.png'&&n%9>=3&&n%9<6?'linear-gradient(transparent 89%,white 96%) 0 0/100% 100% no-repeat,':''
+ return '--sheet:'+edge+'url('+sheet+');--size:300% '+rows*100+'%;--p:'+n%3*50+'% '+Math.floor(n%9/3)*100/(rows-1)+'%'
 }
 const picture=i=>'<span class="photo" style="'+photoStyle(i)+'"></span>'
 const btn=(label,action,cls='',disabled=false)=>'<button class="'+cls+'" data-act="'+action+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
 const row=(a,b,c='')=>'<div class="row '+c+'">'+a+b+'</div>'
 function options(x){
- const parts=[x.id,...x.extra].map((i,j)=>{
-  const labels=[]
-  if(items[i].steak)labels.push(doneness[x.cook])
-  if(j)labels.unshift('+ '+names[i]+' '+money(prices[i]))
-  return labels.join(' · ')
- })
- return '<small>'+parts.filter(Boolean).join('<br>')+'</small>'
+ return items[x.id].steak?'<small>'+doneness[x.cook]+'</small>':''
 }
 let s,number=0
+function rotationButton(){
+ if(!window.KioskDisplay)return ''
+ return `<button class="rotate-screen" data-act="rotateScreen" aria-label="${s.portrait?'가로':'세로'} 화면으로 회전">
+  <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+   <rect x="11.5" y="8.5" width="9" height="15" rx="1.5" transform="rotate(-40 16 16)"/>
+   <path d="M2 16A14 14 0 0 1 18 2.2M14 0.9l4 1.3-2 4M30 16A14 14 0 0 1 14 29.8m4 1.3-4-1.3 2-4"/>
+  </svg></button>`
+}
+function applyDisplay(){
+ const wide=s.mode==='table'||s.mode==='train'
+ window.KioskDisplay?.tableMode(wide&&!s.portrait,wide&&s.portrait)
+}
 function reset(page='launcher',mode=''){
- s={page,mode,cat:0,leaf:0,cart:[],menuY:0,cartY:0}
- if(window.KioskDisplay)window.KioskDisplay.tableMode(mode==='table')
+ if(s&&missions.beforeReset(page,mode))return
+ const portrait=s?.mode===mode?s.portrait:mode!=='table'&&mode!=='train'
+ s={page,mode,portrait,cat:0,leaf:0,cart:[],menuY:0,cartY:0}
+ main.classList.toggle('table-order',mode==='table')
+ applyDisplay()
  render()
 }
 function launcher(){
- return '<div class="launcher"><h1><img src="kiosk-wordmark.svg" alt="키오스크"></h1><div class="tiles">'+
- btn('<svg viewBox="0 0 80 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><rect x="21" y="3" width="38" height="51" rx="4"/><path d="M29 12H51V33H29ZM32 43H48M28 61H52"/></svg>식당','restaurant','tile dining')+
- btn('<svg viewBox="0 0 80 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><rect x="6" y="5" width="68" height="43" rx="5"/><path d="M30 58h20M40 48v10M20 36h40M24 32a16 16 0 0 1 32 0M40 16v-3"/></svg>테이블오더','table','tile')+
- btn('<svg viewBox="0 0 80 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M14 21h44v12q0 19-22 19T14 33ZM58 24h5a9 9 0 0 1 0 18h-7M10 59h54M26 13q-5-4 0-10M37 13q-5-4 0-10M48 13q-5-4 0-10"/></svg>카페','cafe','tile coffee')+
- btn('<svg viewBox="0 0 80 64" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 26C9-2 71-2 71 26ZM9 45H71Q71 59 59 59H21Q9 59 9 45ZM9 35H31L43 41L53 35H71M27 16H28M39 12H40M52 17H53"/></svg>패스트푸드','fast','tile fr')+
- btn('<svg viewBox="0 0 80 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><path d="M31 6h18v17h17v18H49v17H31V41H14V23h17Z"/></svg>병원','hospital','tile h-tile')+
- '<div class="tile pending">준비중</div>'.repeat(3)+'</div></div>'
+ return '<div class="launcher"><h1>실습할 <strong>키오스크</strong>를 선택해 주세요</h1><div class="tiles">'+
+ btn('식당','restaurant','tile')+btn('테이블오더','table','tile')+btn('카페','cafe','tile')+
+ btn('롯데리아','fast','tile')+btn('병원','hospital','tile')+btn('생활용품','daiso','tile')+
+ btn('주유소','gas','tile')+btn('고속버스','bus','tile')+
+ btn('기차','train','tile')+'</div><div class="launcher-brand"><img src="gas-wing.svg" alt="">주식회사 국제</div>'+btn('패스트푸드','burger','burger-dev')+'</div>'
 }
 const requests=['냅킨','물티슈','앞접시','물','젓가락/숟가락','직원 호출']
 function notifyCart(message){
@@ -58,13 +66,16 @@ const sum=()=>row(s.cart.reduce((n,x)=>n+x.qty,0)+'개','<b>'+money(total())+'</
 function product(i){
  const open='open '+i
  return '<article>'+btn('',open,'photo').replace('<button','<button aria-label="'+names[i]+'" style="'+photoStyle(i)+'"')+
- '<div class="col"><small>'+groups[s.cat]+'</small>'+btn(names[i],open,'name')+row(money(prices[i]),btn('담기',open,'orange round'))+'</div></article>'
+ '<div class="col"><small>'+items[i].category.name+'</small>'+btn(names[i],open,'name')+row(money(prices[i]),btn('담기',open,'orange round'))+'</div></article>'
 }
 function cartItem(x,i){
- return '<div class="item"><strong>'+names[x.id]+'</strong>'+options(x)+
- row(btn('변경','edit '+i,'modify'),btn('삭제','delete '+i,'discard'))+
- row(btn('−','minus '+i,'',x.qty===1)+'<b>'+x.qty+'</b>'+btn('+','plus '+i,'',x.qty>=99),'','qty')+
- '<div class="subtotal">'+money(cost(x))+'</div></div>'
+ const name='<strong>'+names[x.id]+'</strong>'
+ const remove=`<button class="cart-remove" data-act="delete ${i}" aria-label="${names[x.id]} 삭제">×</button>`
+ const cook=items[x.id].steak?row(options(x),btn('변경','edit '+i,'modify'),'cart-cook'):''
+ const table=s.mode==='table'
+ return '<div class="item">'+(table?row(name,remove,'cart-name'):name)+cook+
+ row(btn('−','minus '+i,'',x.qty===1)+'<b data-quantity>'+x.qty+'</b>'+btn('+','plus '+i,'',x.qty>=99),'','qty')+
+ '<div class="subtotal" data-price>'+money(cost(x))+'</div>'+(table?'':remove)+'</div>'
 }
 // 모든 키오스크 상단 바에서 같은 초기화 버튼을 사용한다.
 function homeButton(action='restart',label='처음부터'){
@@ -72,29 +83,73 @@ function homeButton(action='restart',label='처음부터'){
   '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+
   '<path d="M2 11 12 2.5 22 11M5 9v12h5v-7h4v7h5V9"/></svg></button>'
 }
-function restaurantGrid(){
+function restaurantLayout(){
+ const cols=innerWidth<=600?2:3
+ const rows=innerHeight<670||innerWidth>innerHeight?1:2
+ const size=cols*rows
+ const pages=Math.ceil(lists[s.cat].length/size)
+ if(s.menuSize!==size){
+  s.leaf=Math.floor(s.leaf*(s.menuSize||size)/size)
+  s.menuSize=size
+ }
+ s.leaf=Math.max(0,Math.min(s.leaf,pages-1))
+ return {cols,rows,size,pages}
+}
+window.addEventListener('resize',()=>{
+ if(s?.mode==='restaurant'&&s.page==='menu'){
+  s.cartY=main.querySelector('.cart').scrollTop
+  render()
+ }
+})
+function restaurantGrid({cols,rows,size,pages}){
+ const start=s.leaf*size
+ const arrow='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L7 12L15 20"/></svg>'
+ const pager='<div class="dish-pages">'+btn(arrow+'이전','dishPage -1','',!s.leaf)+
+  '<span aria-live="polite"><b>'+(s.leaf+1)+'</b> / '+pages+'</span>'+
+  btn('다음'+arrow,'dishPage 1','',s.leaf===pages-1)+'</div>'
  const categories=groups.map((name,i)=>btn(name,'cat '+i,i===s.cat?'selected':'')).join('')
  return '<div class="grid restaurant">'+
  row('<strong>식당키오스크</strong>',homeButton(),'counter')+
- '<nav>'+categories+'</nav><div class="menu scroll">'+lists[s.cat].map(product).join('')+'</div>'+
- '<aside>'+row('<b>장바구니</b>',btn('비우기','clear','discard',!s.cart.length),'basket')+
- '<div class="cart scroll">'+(s.cart.map(cartItem).join('')||'<div class="empty">원하는 메뉴의 <b>담기</b>를 눌러 주세요.</div>')+'</div>'+
- row(sum(),btn('주문하기','review','gold order',!s.cart.length),'checkout')+'</aside></div>'
+ '<nav>'+categories+'</nav><div class="menu" style="--cols:'+cols+';--rows:'+rows+'">'+
+ lists[s.cat].slice(start,start+size).map(product).join('')+'</div>'+pager+
+ '<aside></aside></div>'
 }
 function restaurantPayment(){
- const card='<svg viewBox="0 0 128 40"><text x="0" y="29" font-size="26" font-weight="900" font-style="italic" fill="#183c92">VISA</text><circle cx="88" cy="20" r="16" fill="#e22"/><circle cx="107" cy="20" r="16" fill="#f99a12" opacity=".9"/></svg>'
- const talk='<svg viewBox="0 0 90 38" fill="#321e16"><path d="M20 3C-2 3 -4 23 10 28L7 36L19 30C44 31 44 3 20 3Z"/><text x="40" y="27" font-size="27" font-weight="bold">pay</text></svg>'
+ const card='<svg aria-hidden="true" viewBox="0 0 72 44" fill="none" stroke="#24518a" stroke-width="3" stroke-linecap="round"><rect x="4" y="2" width="64" height="40" rx="6" fill="#edf5ff"/><rect x="12" y="11" width="14" height="11" rx="2" fill="#ffd675" stroke-width="2"/><path d="M13 31h8m6 0h8m6 0h8m6 0h4M48 14q2 3 0 6m5-9q4 6 0 12m5-15q6 9 0 18"/></svg>'
+ const payMark='<span class="pay-mark"><img src="gas-wing.svg" alt="">pay</span>'
  const ticket='<svg viewBox="0 0 80 44" stroke="#aa373a" stroke-width="3" fill="none"><path d="M5 4H75V15a7 7 0 0 0 0 14V40H5V29a7 7 0 0 0 0-14Z"/><path d="M55 6V38" stroke-dasharray="4 3"/><path d="M21 14V30M26 14V30M33 14V30M38 14V30M44 14V30"/></svg>'
  const later='<svg viewBox="0 0 72 44" stroke="#284d68" stroke-width="3" fill="none"><path d="M14 41V3H50V15M14 41l7-5 7 5 7-5M21 12H40M21 20H34"/><circle cx="50" cy="28" r="13"/><path d="M50 20V28L57 32"/></svg>'
  return dialog('결제 수단 선택','<div class="body"><div class="methods">'+
- btn('카드결제'+card,'credit')+btn('카카오페이'+talk,'kakao','kakao')+
+ btn('카드결제'+card,'credit')+btn('국제페이'+payMark,'kukjePay','kukjePay')+
  btn('모바일쿠폰'+ticket,'coupon')+btn('후불결제'+later,'defer')+
  '</div>'+row('총 결제금액','<b>'+money(total())+'</b>','due')+'</div>',btn('× 닫기','back','gray'),'methods-panel')
 }
+function giftPhone(){
+ return `<span class="phone smartphone gift-phone">
+  <span class="gift-app">소담톡 · 받은 선물</span>
+  <span class="gift-from"><b>민</b>민지의 선물</span>
+  <span class="gift-message">맛있게 먹어! <b>♥</b></span>
+  <span class="gift-ticket">
+   <svg viewBox="0 0 64 60" aria-hidden="true">
+    <path d="M32 20C6 24 8-4 23 7Q30 12 32 20C58 24 56-4 41 7Q34 12 32 20Z" stroke="#ed425e" stroke-width="5" fill="none"/>
+    <rect x="8" y="22" width="48" height="35" rx="5" fill="#ff795e"/>
+    <rect x="8" y="25" width="48" height="8" fill="#df3a53"/>
+    <rect x="4" y="17" width="56" height="12" rx="3" fill="#ff5263"/>
+    <path fill="#ffdd74" d="M27 17h10v40H27z"/>
+   </svg>
+   <b>국제식당 식사권</b>
+   <span class="gift-value">${money(total())}</span>
+   <i></i><small>연습용 쿠폰</small>
+  </span>
+ </span>`
+}
 function scanPayment(){
  const waiting=s.page==='scanning'
- const barcode=s.method==='간편결제'?'결제 QR코드 또는 바코드':s.method==='카카오페이'?'카카오페이 결제 바코드':'모바일쿠폰 바코드'
- const phone='<span class="phone '+(s.method==='카카오페이'?'kakao':'')+'">'+s.method+'<i></i>연습용</span>'
+ const barcode=s.method==='간편결제'?'결제 QR코드 또는 바코드':s.method==='국제페이'?'국제페이 결제 바코드':'모바일쿠폰 바코드'
+ const phone=s.method==='국제페이'?
+  '<span class="phone smartphone kukjePay"><span class="pay-brand"><img src="gas-wing.svg" alt="">국제페이</span><span class="pay-code"><i></i>결제 바코드</span><small>연습용</small></span>':
+  s.method==='모바일쿠폰'?giftPhone():
+  '<span class="phone">'+s.method+'<i></i>연습용</span>'
  return box(s.method+' · 모의 결제','<strong class="amount">'+money(total())+'</strong><h2 role="status">'+
  (waiting?'바코드를 확인하고 있습니다.':barcode+'를<br>스캐너에 비춰 주세요.')+'</h2>'+
  (waiting?phone+'<div class="meter"><div></div></div>':btn(phone,'scan','scan'))+
@@ -105,28 +160,52 @@ function receiptChoice(){
  (s.method==='후불결제'?'<p>식사 후 계산대에서 결제해 주세요.</p>':'')+
  '<h2>영수증을 발급하시겠습니까?</h2><div class="answers">'+btn('예','receipt','gold')+btn('아니오','reset','gray')+'</div>')
 }
-function grid(){
- if(s.mode==='restaurant')return restaurantGrid()
+function trackTableMenu(menu){
+ const sections=[...menu.children]
+ const buttons=main.querySelectorAll('nav > button')
+ function sync(){
+  if(!menu.isConnected)return
+  s.menuY=menu.scrollTop
+  const marker=s.menuY+menu.clientHeight*.25
+  let current=0
+  while(current+1<sections.length&&sections[current+1].offsetTop<=marker)current++
+  if(current===s.cat)return
+  buttons[s.cat].classList.remove('selected')
+  buttons[current].classList.add('selected')
+  s.cat=current
+ }
+ menu.onscroll=sync
+ sync()
+}
+function grid(layout){
+ if(s.mode==='restaurant')return restaurantGrid(layout)
+ const sections=groups.map((name,i)=>'<div class="menu-group"><h2>'+name+'</h2><div class="dishes">'+lists[i].map(product).join('')+'</div></div>').join('')
  return '<div class="grid"><nav>'+logo+groups.map((g,i)=>btn(g,'cat '+i,i===s.cat?'selected':'')).join('')+
  row(btn('♟<br>직원호출','staff','orange'),btn('☷<br>주문내역','list','green'))+'</nav>'+
- '<div class="menu scroll">'+lists[s.cat].map(product).join('')+'</div><aside>'+
- row('▰ 1-1',homeButton(),'table')+row('<b>장바구니</b>',btn('비우기','clear','discard',!s.cart.length),'basket')+
- '<div class="cart scroll">'+(s.cart.map(cartItem).join('')||'<div class="empty">담은 메뉴가 없습니다.<br>메뉴에서 <b>담기</b>를<br>눌러 주세요.</div>')+'</div>'+
- sum()+btn('✓ 주문하기','review','gold order',!s.cart.length)+'</aside></div>'
+ '<div class="menu scroll">'+sections+'</div><aside></aside></div>'
+}
+function cartPanel(){
+ const table=s.mode==='table'
+ const empty=table?'담은 메뉴가 없습니다.<br>메뉴에서 <b>담기</b>를<br>눌러 주세요.':'원하는 메뉴의 <b>담기</b>를 눌러 주세요.'
+ const order=btn(table?'✓ 주문하기':'주문하기','review','gold order',!s.cart.length)
+ return (table?row('▰ 1-1','<span class="table-home">'+homeButton()+'</span>','table'):'')+
+ row('<b>장바구니</b>',btn('비우기','clear','discard',!s.cart.length),'basket')+
+ '<div class="cart scroll">'+(s.cart.map(cartItem).join('')||'<div class="empty">'+empty+'</div>')+'</div>'+
+ (table?sum()+order:row(sum(),order,'checkout'))
 }
 const backBtn=()=>btn('이전','back','gray')
 const dialog=(title,body,foot='',cls='')=>'<div class="overlay"><section role="dialog" aria-label="'+title+'" class="'+cls+'"><header>'+title+btn('×','back')+'</header>'+body+(foot?'<footer>'+foot+'</footer>':'')+'</section></div>'
 const box=(title,body,foot)=>dialog(title,'<div class="body">'+body+'</div>',foot)
 function detail(){
  const x=s.draft,i=x.id
- const choices=items[i].category.pair.map(name=>names.indexOf(name)).filter(j=>j>=0&&j!==i)
- let content='<div class="split"><div class="summary">'+picture(i)+'<p><b>'+names[i]+'</b><br>'+money(prices[i])+'</p></div><div class="options scroll">'
- if(items[i].steak)content+='<b>굽기 선택</b><p>'+doneness.map((d,j)=>btn(d,'cook '+j,'choice '+(j===x.cook?'selected':''))).join('')+'</p>'
- if(choices.length)content+='<p>함께 먹을 메뉴를 선택할 수 있습니다.</p>'+choices.map(j=>btn(picture(j)+names[j]+'<br>+ '+money(prices[j]),'extra '+j,'choice '+(x.extra.includes(j)?'selected':''))).join('')
- content+='</div></div>'
- const simple=!choices.length&&!items[i].steak
- if(simple)content='<div class="options simple-product">'+picture(i)+'<div><h2>'+names[i]+'</h2>'+money(prices[i])+'</div></div>'
- return dialog('상품정보',content,row(btn('−','less','',x.qty===1)+'<b>'+x.qty+'</b>'+btn('+','more','',x.qty>=99),'','qty')+'<b>'+money(cost(x))+'</b>'+btn('× 닫기','back','gray')+btn(s.edit<0?'장바구니 담기':'변경하기','save','gold'),simple?'detail compact':'detail')
+ const table=s.mode==='table'
+ const cook=items[i].steak?'<p><b>굽기 선택</b></p>'+doneness.map((d,j)=>btn(d,'cook '+j,'choice '+(j===x.cook?'selected':''))).join(''):''
+ const simple=items[i].category.name==='음료'
+ const content=simple
+  ? '<div class="options simple-product">'+picture(i)+'<div><h2>'+names[i]+'</h2>'+money(prices[i])+cook+'</div></div>'
+  : '<div class="split"><div class="summary">'+picture(i)+'<p><b>'+names[i]+'</b><br>'+money(prices[i])+'</p></div><div class="options scroll">'+cook+'</div></div>'
+ const layout='detail'+(simple?' compact':'')+(table?' table-detail':'')
+ return dialog('상품정보',content,row(btn('−','less','',x.qty===1)+'<b data-quantity>'+x.qty+'</b>'+btn('+','more','',x.qty>=99),'','qty')+'<b data-price>'+money(cost(x))+'</b>'+btn('× 닫기','back','gray')+btn(s.edit<0?'장바구니 담기':'변경하기','save','gold'),layout)
 }
 const paths=['M24 34V9a4 4 0 0 1 8 0v16q20 -1 20 10l-5 20H25L10 34q-1 -9 14 0M13 16a15 15 0 0 1 30 0','M3 10H61V53H3ZM3 20H61V26H3Z M10 43H25','M5 5H59V59H5ZM12 19H26M19 12V26M38 19H52M12 38L25 51M12 51L25 38M38 44H52M45 37H46M45 51H46']
 const icon=i=>'<svg viewBox="0 0 64 64" fill="none" stroke="white" stroke-width="3"><path d="'+paths[i]+'"/></svg>'
@@ -135,9 +214,7 @@ function startSplit(){
  s.portions=[]
  for(const x of s.cart){
   for(let n=0;n<x.qty;n++){
-   for(const id of [x.id,...x.extra]){
-    s.portions.push({id,price:prices[id],detail:options({...x,id,extra:[]})})
-   }
+   s.portions.push({id:x.id,price:prices[x.id],detail:options(x)})
   }
  }
  s.payments=[]
@@ -258,25 +335,100 @@ function modal(){
  default:return ''
  }
 }
+const tableSpecials=[
+ ['등심스테이크','steak','불향 가득, 육즙 듬뿍','겉은 노릇하게, 속은 취향대로.<br>좋아하는 굽기로 즐겨 보세요.'],
+ ['연어덮밥','salmon','밥 한 숟갈에 연어 한 점','두툼하게 썬 연어 위에<br>아삭한 양파를 살포시 얹었어요.'],
+ ['칠리새우','shrimp','첫맛은 달콤, 끝맛은 매콤!','탱글탱글한 새우에 매콤달콤한<br>칠리소스를 듬뿍 입혔어요.']
+].map(([name,photo,headline,copy])=>({item:items.find(i=>i.name===name),photo,headline,copy}))
+let specialTimer
+function renderWelcome(){
+ const exit=btn('‹ 키오스크 선택','reset','exit')
+ if(s.mode==='restaurant'){
+  main.innerHTML=btn(`<span class="order-invite">주문하시려면<br><b>화면을 터치해 주세요</b>
+   <svg aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+   <path d="M16 26a14 14 0 1 1 18 0M20 21a8 8 0 1 1 10 0"/>
+   <path d="M21 39V16a4 4 0 0 1 8 0v15-5a4 4 0 0 1 8 0v7-4a4 4 0 0 1 8 0v6-3a4 4 0 0 1 8 0v10q0 9-6 17H26L10 40q-2-4 2-6 3-2 9 5Z"/></svg></span>`,'start','home restaurant-welcome')+exit
+  return
+ }
+ const slides=tableSpecials.map(({item,photo,headline,copy},i)=>`
+  <span class="special special-${photo}${i?'':' showing'}" aria-hidden="${i!==0}">
+   <span class="special-copy">
+    <span class="special-new">NEW MENU</span>
+    <span class="special-head">${headline}</span>
+    <strong>${item.name}</strong>
+    <span class="special-text">${copy}</span>
+    <b>${money(item.price)}</b>
+   </span>
+  </span>`).join('')
+ main.innerHTML=btn(slides+'<span class="special-dots" aria-hidden="true">'+tableSpecials.map((_,i)=>i?'<i></i>':'<i class="showing"></i>').join('')+'</span>','start','home table-welcome')+exit
+ main.insertAdjacentHTML('beforeend',rotationButton())
+ rotateSpecials()
+}
+function rotateSpecials(){
+ const panels=main.querySelectorAll('.special'),dots=main.querySelectorAll('.special-dots i')
+ let current=0
+ specialTimer=setInterval(()=>{
+  current=(current+1)%panels.length
+  panels.forEach((panel,i)=>{
+   panel.classList.toggle('showing',i===current)
+   panel.setAttribute('aria-hidden',i!==current)
+   dots[i].classList.toggle('showing',i===current)
+  })
+ },6000)
+}
+// 메뉴와 스크롤 위치를 유지하고, 그 위에 열린 창만 교체한다.
+function updateOverlay(shell,html){
+ while(shell.nextElementSibling)shell.nextElementSibling.remove()
+ shell.toggleAttribute('inert',s.page!=='menu')
+ if(html)main.insertAdjacentHTML('beforeend',html)
+}
 function render(){
+ renderScreen()
+ missions.sync()
+}
+function renderScreen(){
+ clearInterval(specialTimer)
  clearTimeout(approvalTimer)
+ if(s.mode==='burger')return burger.render()
+ if(s.mode==='daiso')return daiso.draw()
+ if(s.mode==='gas')return gas.draw()
+ if(s.mode==='train')return train.draw()
+ if(s.mode==='bus')return bus.draw()
  if(s.mode==='hospital')return hospital.renderScreen()
  if(s.mode==='fast')return fastFood.render()
  if(s.page==='scanning')approvalTimer=setTimeout(()=>{finish();render()},2200)
  if(s.page==='processing')approvalTimer=setTimeout(()=>{s.page='remove';render()},2200)
  if(s.mode==='cafe')return renderCafe()
  if(s.page==='launcher'){main.innerHTML=launcher();return}
- main.innerHTML=s.page==='home'?btn('<b>주문</b>하시려면 <b>화면</b>을 <b>터치</b>해 주세요.'+(s.mode==='restaurant'?'<span class="logo">식당<b>키오스크</b></span>':logo),'start','home')+btn('‹ 키오스크 선택','reset','exit'):grid()+modal()
- if(s.page!=='home'){
- if(s.page==='split')document.querySelector('.portions').scrollTop=s.splitY
- document.querySelector('.menu').scrollTop=s.menuY
- document.querySelector('.cart').scrollTop=s.cartY
- if(s.page!=='menu')document.querySelector('.grid').inert=true
-
+ if(s.page==='home')return renderWelcome()
+ let shell=main.firstElementChild
+ const layout=s.mode==='restaurant'?restaurantLayout():null
+ const key=layout?`restaurant-${s.cat}-${s.leaf}-${layout.cols}-${layout.rows}`:'table'
+ const rebuild=shell?.dataset.menuKey!==key
+ if(rebuild){
+  main.innerHTML=grid(layout)
+  shell=main.firstElementChild
+  shell.dataset.menuKey=key
  }
+ if(rebuild||s.page==='menu')shell.querySelector('aside').innerHTML=cartPanel()
+ updateOverlay(shell,modal())
+ if(rebuild&&s.mode==='table'){
+  const menu=shell.querySelector('.menu')
+  if(s.menuY)menu.scrollTop=s.menuY
+  trackTableMenu(menu)
+ }
+ if((rebuild||s.page==='menu')&&s.cartY)shell.querySelector('.cart').scrollTop=s.cartY
+ if(s.page==='split'&&s.splitY)main.querySelector('.portions').scrollTop=s.splitY
 }
 function finish(){number++;s.page='done'}
 function back(){
+ if(homePrompt.open){homePrompt.close();return}
+ if(missions.back())return
+ if(s.mode==='burger')return burger.back()
+ if(s.mode==='daiso')return daiso.back()
+ if(s.mode==='gas')return gas.back()
+ if(s.mode==='train')return train.back()
+ if(s.mode==='bus')return bus.back()
  if(s.mode==='hospital')return hospital.back()
  if(s.mode==='fast')return fastFood.back()
  if(s.mode==='cafe')return cafeBack()
@@ -299,54 +451,182 @@ function back(){
  }
  render()
 }
-main.addEventListener('pointerdown',e=>{
- const button=e.target.closest('button')
- if(!button||button.disabled||button.matches('.f-ticket-read')||matchMedia('(prefers-reduced-motion: reduce)').matches)return
- const tap=document.createElement('span')
- tap.className='tap'
- tap.style.cssText='width:46px;height:46px;left:'+(e.clientX-23)+'px;top:'+(e.clientY-23)+'px'
- document.body.append(tap)
- setTimeout(()=>tap.remove(),180)
-})
+// 카드 삽입·드래그의 transform을 건드리지 않고 눌린 버튼 하나만 움직인다.
+function installButtonFeedback(){
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ let active,release,pending
+ function rest(button,pressed){
+  release?.cancel()
+  if(!button?.isConnected||button.disabled||reduced.matches)return
+  const animation=button.animate([pressed,{scale:'1',opacity:1}],{
+   duration:210,easing:'cubic-bezier(.2,.85,.25,1.18)'
+  })
+  release=animation
+  animation.onfinish=animation.oncancel=()=>{if(release===animation)release=null}
+ }
+ function end(e){
+  if(!active||e.pointerId!==undefined&&e.pointerId!==active.id)return
+  const {button,animation,pressed}=active
+  active=null
+  animation.cancel()
+  if(e.type==='pointerup'){
+   pending={button,pressed,mode:s.mode,page:s.page}
+   // 클릭 없이 손을 뗀 경우에도 다음 프레임에 복귀한다.
+   pending.frame=requestAnimationFrame(()=>{
+    pending=null
+    rest(button,pressed)
+   })
+  }
+ }
+ main.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0)return
+  end({type:'cancel'})
+  const button=e.target.closest('button:enabled')
+  if(!button||button.closest('[inert]'))return
+  if(pending){cancelAnimationFrame(pending.frame);pending=null}
+  release?.cancel()
+  const fixed=reduced.matches||button.matches('.home,.f-posters,.g-swipe,.d-item')
+  const pressed={opacity:.8,scale:fixed?'1':'.958'}
+  const animation=button.animate([{opacity:.94,scale:'1'},pressed],{
+   duration:reduced.matches?0:55,easing:'cubic-bezier(.2,.75,.25,1)',fill:'forwards'
+  })
+  active={button,animation,pressed,id:e.pointerId}
+ },{passive:true})
+ window.addEventListener('pointerup',end,{passive:true,capture:true})
+ window.addEventListener('pointercancel',end,{passive:true,capture:true})
+ window.addEventListener('blur',end)
+ // 수량·옵션처럼 클릭 즉시 같은 화면을 다시 그리면 새 버튼에서 복귀 모션을 이어간다.
+ main.addEventListener('click',e=>{
+  if(!pending||e.target.closest('button')!==pending.button)return
+  const {button,pressed,mode,page,frame}=pending
+  cancelAnimationFrame(frame)
+  pending=null
+  if(mode!==s.mode||page!==s.page)return
+  if(button.isConnected)return rest(button,pressed)
+  const action=button.dataset.act
+  if(!action)return
+  const replacement=main.querySelector('button[data-act="'+CSS.escape(action)+'"]')
+  if(replacement&&!replacement.closest('[inert]')){
+   rest(replacement,pressed)
+  }
+ })
+}
+// Reuse the controls and keep focus, scroll position and decoded menu photos intact.
+function adjustQuantity(button,action,index){
+ const detail=s.page==='detail',cafe=s.mode==='cafe'
+ const item=detail?s.draft:s.cart[index]
+ const container=button.closest(detail?'[role="dialog"]':'.item,.c-line')
+ const inc=action==='more'||action==='plus'
+ const limit=cafe?Infinity:99
+ item.qty=Math.max(1,Math.min(limit,item.qty+(inc?1:-1)))
+ const display=container.querySelector('[data-quantity]')
+ display.textContent=item.qty
+ display.previousElementSibling.disabled=item.qty===1
+ display.nextElementSibling.disabled=item.qty===limit
+ const format=cafe?cafeMoney:money
+ container.querySelector('[data-price]').textContent=format(cost(item))
+ if(detail)return
+ const summary=main.querySelector(cafe?'.c-total':'aside .total')
+ const count=s.cart.reduce((n,x)=>n+x.qty,0)
+ if(cafe)summary.querySelector('span b').textContent=count
+ else summary.firstChild.textContent=count+'개'
+ summary.lastElementChild.textContent=format(total())
+}
+// Keep the current screen mounted so cancellation preserves input, scroll and pending timers.
+const homePrompt=document.createElement('dialog')
+homePrompt.className='home-prompt'
+homePrompt.setAttribute('aria-labelledby','home-title')
+homePrompt.setAttribute('aria-describedby','home-message')
+document.body.append(homePrompt)
+function askHome(action){
+ const mode=s.mode
+ const local={first:'기차',bStart:'고속버스',again:'생활용품'}[action]
+ const destination=local?local+' 첫 화면으로':'메인메뉴로'
+ const practice={
+  restaurant:'식당 주문',table:'테이블 주문',cafe:'카페 주문',daiso:'셀프 계산',
+  gas:'셀프 주유',train:'기차 승차권 발권',bus:'고속버스 승차권 발권',
+  hospital:s.page==='lobby'?'병원 이용':s.billing?'진료비 수납':'진료 접수'
+ }[mode]
+ homePrompt.dataset.mode=mode
+ homePrompt.innerHTML=`<div class="home-title"><strong id="home-title">${destination} 이동</strong>
+  <button aria-label="닫기" data-act="homeCancel">×</button></div>
+  <p id="home-message">${practice} 연습을 종료하고<br>${destination} 돌아갈까요?</p>
+  <div class="home-actions"><button autofocus data-act="homeCancel">취소</button>
+  <button data-act="homeConfirm">${local?'첫 화면으로':'메인메뉴로'}</button></div>`
+ homePrompt.onclick=e=>{
+  const choice=e.target.closest('button')?.dataset.act
+  if(!homePrompt.open||!choice)return
+  homePrompt.close()
+  if(choice!=='homeConfirm'||s.mode!==mode)return
+  if(mode==='train')return train.click(action)
+  if(mode==='bus')return bus.click(action)
+  if(mode==='daiso'&&local)return reset('start','daiso')
+  reset()
+ }
+ homePrompt.showModal()
+ missions.showOnPrompt(homePrompt)
+}
 main.onclick=e=>{
  const b=e.target.closest('button')
- if(!b||b.disabled)return
+ if(homePrompt.open||!b?.dataset.act||b.disabled||b.closest('[inert]')||!b.isConnected)return
  const [a,arg]=b.dataset.act.split(' '),i=Number(arg)
+ if(b.matches('.home-button,.exit,.h-top [data-act="home"]')&&a!=='restart'&&a!=='leave'){
+  return askHome(a)
+ }
+ if(['restaurant','table','cafe'].includes(s.mode)&&
+    (s.page==='detail'&&(a==='more'||a==='less')||s.page==='menu'&&(a==='plus'||a==='minus'))){
+  return adjustQuantity(b,a,i)
+ }
+ if(a==='burger')return reset('advert','burger')
+ if(s.mode==='burger')return burger.click(a,arg,i)
+ if(a==='rotateScreen'){
+  s.portrait=!s.portrait
+  applyDisplay()
+  b.outerHTML=rotationButton()
+  return
+ }
+ if(a==='daiso')return reset('start','daiso')
+ if(a==='gas')return reset('start','gas')
+ if(a==='train')return reset('start','train')
+ if(s.mode==='train')return train.click(a,arg)
+ if(a==='bus')return reset('start','bus')
+ if(s.mode==='bus')return bus.click(a,arg)
+ if(s.mode==='gas')return gas.click(a,arg)
+ if(s.mode==='daiso')return daiso.click(a,arg)
  if(a==='hospital')return reset('lobby','hospital')
  if(s.mode==='hospital')return hospital.click(a,arg)
 
- if(a==='cafe')return reset('menu','cafe')
+ if(a==='cafe')return reset('welcome','cafe')
  if(a==='fast')return reset('advert','fast')
  if(s.mode==='fast')return fastFood.click(a,arg,i)
  if(s.mode==='cafe')return cafeClick(a,arg,i)
  const y=document.querySelector('.options')?.scrollTop||0
  if(s.page==='menu'){
- s.menuY=document.querySelector('.menu').scrollTop
+ if(s.mode==='table')s.menuY=document.querySelector('.menu').scrollTop
  s.cartY=document.querySelector('.cart').scrollTop
  }
  switch(a){
  case 'reset':return reset()
  case 'back':return back()
  case 'restaurant':case 'table':return reset('home',a)
- case 'kakao':case 'coupon':s.method=a==='kakao'?'카카오페이':'모바일쿠폰';s.page='mobile';break
+ case 'kukjePay':case 'coupon':s.method=a==='kukjePay'?'국제페이':'모바일쿠폰';s.page='mobile';break
  case 'scan':s.page='scanning';break
  case 'confirmLater':s.method='후불결제';finish();break
  case 'request':s.request=i;s.page='requested';break
  case 'start':s.page='menu';break
- case 'cat':s.cat=i;s.menuY=0;break
+ case 'cat':
+  if(s.mode==='table'){
+   const menu=main.querySelector('.menu')
+   menu.scrollTop=menu.children[i].offsetTop
+   return menu.onscroll()
+  }
+  s.cat=i;s.leaf=0;break
+ case 'dishPage':s.leaf+=i;break
  case 'open':case 'edit':
  s.edit=a==='edit'?i:-1
- s.draft=a==='edit'?JSON.parse(JSON.stringify(s.cart[i])):{id:i,qty:1,cook:1,extra:[]}
+ s.draft=a==='edit'?{...s.cart[i]}:{id:i,qty:1,cook:1}
  s.page='detail';break
- case 'more':s.draft.qty++;break
- case 'less':s.draft.qty--;break
  case 'cook':s.draft.cook=i;break
- case 'extra':{
- const list=s.draft.extra
- if(list.includes(i))list.splice(list.indexOf(i),1)
- else list.push(i)
- break
- }
  case 'save':
  if(s.edit<0){s.cart.push(s.draft);s.cartY=1e7}
  else s.cart[s.edit]=s.draft
@@ -354,8 +634,6 @@ main.onclick=e=>{
  case 'delete':s.pending=i;s.page='delete';break
  case 'confirmDelete':s.cart.splice(s.pending,1);s.page='menu';break
  case 'confirmClear':s.cart=[];s.page='menu';break
- case 'plus':s.cart[i].qty++;break
- case 'minus':s.cart[i].qty--;break
  case 'later':s.method='후불';finish();break
  case 'split':startSplit();break
  case 'undoAll':s.payments=[];s.selected=[];s.page='pay';break
@@ -380,9 +658,10 @@ main.onclick=e=>{
  render()
  if(a==='save')notifyCart(names[s.draft.id]+' '+s.draft.qty+'개를 '+(s.edit<0?'담았습니다.':'변경했습니다.'))
  if(a==='confirmClear'||a==='confirmDelete')notifyCart('삭제했습니다.')
- if(s.page==='detail'){
+ if(s.page==='detail'&&y){
   const panel=document.querySelector('.options')
   panel.scrollTop=y
  }
 }
+installButtonFeedback()
 reset()

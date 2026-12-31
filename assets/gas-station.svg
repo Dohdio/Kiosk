@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 236">
+<defs>
+ <linearGradient id="roof" x2="0" y2="1"><stop stop-color="#188ce2"/><stop offset="1" stop-color="#0751aa"/></linearGradient>
+ <g id="pump">
+  <path d="M4 30C-19 33-9 90-2 75L0 52M40 30C65 34 53 92 47 75L45 52" fill="none" stroke="#273e60" stroke-width="4"/>
+  <rect width="45" height="86" rx="6" fill="white" stroke="#b9d1ed" stroke-width="2"/>
+  <rect x="5" y="6" width="35" height="24" rx="3" fill="#1c3857"/>
+  <path stroke="#85edff" stroke-width="3" d="M12 14h21m-14 8h14"/>
+  <path stroke="#9eb5cf" stroke-width="4" d="M12 38h21"/>
+  <path fill="url(#roof)" d="M0 49h45v36H0z"/><path d="M-4 86h53" stroke="#214372" stroke-width="6"/>
+  <path d="M-2 34v17" stroke="#2284eb" stroke-width="7"/><path d="M46 34v17" stroke="#ffbd22" stroke-width="7"/>
+ </g>
+ <g id="tree"><path d="M0 0v-70" stroke="#4a819b" stroke-width="6"/><ellipse cy="-69" rx="20" ry="43" fill="#52bfaf"/><path d="M0 -83v63m-10-46 10 10 10-12" fill="none" stroke="#29958e" stroke-width="3"/></g>
+</defs>
+<circle cx="389" cy="44" r="27" fill="#ffd567"/>
+<path fill="white" d="M13 58q0-13 18-13 12-35 44-10 22-5 24 23zm276-33q0-9 13-10 14-23 30 1 15-2 17 9z"/>
+<path fill="#c2e3fb" d="M0 109h39V88h38v40h47v52h216v-64h30V76h51v59h21V98h38v118H0Z"/>
+<path fill="#97dcd7" d="M0 163q38-29 74 0t83 0h181q44-25 69 0 40-31 73-10v63H0Z"/>
+<use href="#tree" x="45" y="211"/><use href="#tree" x="439" y="211"/>
+<path d="M0 210h480v26H0" fill="#b9cee3"/><ellipse cx="240" cy="217" rx="200" ry="9" fill="#8ba9ce"/>
+<path d="M92 86h29v122H92zm267 0h29v122h-29z" fill="#fff"/><path d="M110 86h11v122h-11zm267 0h11v122h-11z" fill="#abc6e1"/>
+<path d="M61 81h358l-36 25H97z" fill="#a0bbd6"/><path d="M130 95h55m110 0h55" stroke="white" stroke-width="5"/>
+<rect x="59" y="40" width="362" height="49" rx="7" fill="url(#roof)"/><path d="M59 79h362v6H59z" fill="#55e3d8"/>
+<text x="240" y="68" fill="white" font-size="21" font-weight="bold" text-anchor="middle" font-family="sans-serif">국제주유소</text>
+<use href="#pump" x="150" y="121"/><use href="#pump" x="285" y="121"/>
+<rect x="72" y="206" width="336" height="10" rx="5" fill="#46658c"/>
+</svg>

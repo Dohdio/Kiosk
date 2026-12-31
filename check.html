@@ -1,7 +1,13 @@
-﻿<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="assets/style.css"><main></main>
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="assets/style.css"><main></main>
 <link rel="stylesheet" href="assets/cafe.css">
 <base href="assets/">
+<link rel="stylesheet" href="missions.css"><script src="missions.js"></script>
+<link rel="stylesheet" href="train.css"><script src="train.js"></script>
+<link rel="stylesheet" href="bus.css"><script src="bus.js"></script>
+<link rel="stylesheet" href="gas.css"><script src="gas.js"></script>
+<link rel="stylesheet" href="daiso.css"><script src="daiso.js"></script>
 <link rel="stylesheet" href="fast.css">
+<link rel="stylesheet" href="burger.css"><script src="burger.js"></script>
 <link rel="stylesheet" href="hospital.css"><script src="hospital.js"></script>
 <script src="table-order.js"></script><script src="cafe.js"></script><script src="fast.js"></script><script src="app.js"></script>
 <script>
@@ -16,13 +22,453 @@ try {
  let ticketRect
  function click(...actions){
   for(const a of actions){
-   const b=document.querySelector('button[data-act="'+a+'"]')
+   const b=[...(homePrompt.open?homePrompt:main).querySelectorAll('button[data-act="'+a+'"]')].find(el=>!el.closest('[inert]')&&!el.disabled&&el.offsetWidth)
    if(!b||b.disabled||!b.offsetWidth)throw Error(a)
+   if(b.closest('.g-shell')){
+    const body=main.querySelector('.g-body')
+    if(body.scrollHeight>body.clientHeight+2)throw Error('overflow '+s.page)
+   }
    if(b.matches('.f-ticket-read'))ticketRect=b.getBoundingClientRect()
    b.click()
   }
  }
  function check(ok){if(!ok)throw Error(JSON.stringify(s))}
+ if(location.search.startsWith('?mission-')){
+  const [,mode,stop]=location.search.split('-')
+  const wait=ms=>new Promise(r=>setTimeout(r,ms))
+  if(document.readyState!=='complete')await new Promise(r=>window.addEventListener('load',r,{once:true}))
+  const query=selector=>document.querySelector('#missions '+selector)||document.querySelector('main .mission-pill:is('+selector+')')
+  const mission=action=>{
+   const b=query('button[data-mission="'+action+'"]')
+   if(!b||b.disabled)throw Error('missing '+action)
+   b.click()
+  }
+  const snap=phase=>{
+   if(stop!==phase)return false
+   for(const animation of document.querySelector('.mission-panel')?.getAnimations({subtree:true})||[])animation.finish()
+   document.title='PASS '+mode+' '+phase
+   return true
+  }
+  if(mode==='train'&&stop==='rotate')window.KioskDisplay={tableMode(){}}
+  click(mode)
+  if(['hospital','fast'].includes(mode)){
+   check(!query('button'))
+   document.title='PASS excluded'
+   return
+  }
+  if(['restaurant','table','cafe'].includes(mode)){
+   check(!query('button'))
+   if(snap('waiting'))return
+   click('start')
+  }
+  await wait(100)
+  const pill=query('.mission-pill').getBoundingClientRect()
+  const anchor=main.querySelector(mode==='daiso'?'.d-call':'.rotate-screen,.home-button')
+  const target=anchor.getBoundingClientRect()
+  check(pill.right<target.left&&Math.abs(target.top-pill.top)<1&&Math.abs(target.height-pill.height)<1)
+  if(snap('rotate'))return
+  check(document.elementFromPoint(pill.left+pill.width/2,pill.top+pill.height/2)?.closest('.mission-pill'))
+  if(snap('start'))return
+  if(stop==='layers'||stop==='behind'||stop==='above'){
+   const hit=()=>{
+    const r=query('.mission-pill').getBoundingClientRect()
+    return document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('.mission-pill')
+   }
+   if(mode==='bus')click('bBuy')
+   if(mode==='burger')click('beginOrder')
+   const action=({bus:'bCancel',daiso:'staff',train:'entry',burger:'leave',gas:'home'})[mode]||'open 0'
+   click(action)
+   check(!hit())
+   if(snap('behind'))return
+   back()
+   check(hit())
+   hit().click()
+   mission('start');mission('continue')
+   click(action)
+   check(hit())
+   if(snap('above'))return
+   hit().click()
+   check(query('.mission-panel ol'))
+   mission('quit')
+   if(mode!=='gas')check(!hit())
+   document.title='PASS layers '+mode
+   return
+  }
+  if(stop==='zoom'||stop==='swipe'){
+   const gasMode=mode==='gas'
+   if(gasMode)click('pad','point','points')
+   else click('bBuy','bDest 0','bTrip 0','bPlus 0','bPay','bSeat 1','bCheckout')
+   const screen=main.querySelector('.g-screen,.b-screen')
+   function aligned(){
+    const b=query('.mission-pill'),h=main.querySelector('.g-top .home-button,.b-head .home-button')
+    const r=b.getBoundingClientRect(),t=h.getBoundingClientRect()
+    check(r.right<t.left&&Math.abs(r.top-t.top)<1&&Math.abs(r.height-t.height)<1)
+    for(const el of [b,h]){
+     const box=el.getBoundingClientRect()
+     check(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)?.closest('button')===el)
+    }
+   }
+   const animations=screen.getAnimations()
+   for(const a of animations){a.pause();a.currentTime=a.effect.getTiming().duration/2}
+   aligned()
+   for(const a of animations)a.finish()
+   aligned()
+   if(snap('swipe'))return
+   mission('open');mission('start');mission('continue')
+   aligned()
+   click(gasMode?'home':'bHome','homeCancel')
+   back()
+   for(const a of screen.getAnimations())a.finish()
+   aligned()
+   document.title='PASS zoom '+mode
+   return
+  }
+  mission('open')
+  check(main.inert&&!query('ol')&&document.querySelectorAll('.mission-panel button').length===2)
+  if(snap('ready'))return
+  mission('continue')
+  check(!main.inert&&!document.body.classList.contains('mission-active'))
+  mission('open')
+  const random=Math.random
+  if(stop==='payment'){
+   for(const value of [.6999,.7,.9999]){
+    Math.random=()=>value
+    mission('start')
+    Math.random=random
+    const payment=[...query('ol').children].find(li=>li.textContent.includes('결제 · '))
+    check(payment&&payment.textContent.includes('카드')===(value<.7))
+    mission('quit')
+    mission('open')
+   }
+   document.title='PASS payment '+mode
+   return
+  }
+  const draws=stop==='coupon'?[0,0,0,0,0,0,0,0,0,.9,.5]:
+   ['phone','phonepay','qr'].includes(stop)?[0,0,0,0,0,0,.9,stop==='qr'?.99:0]:
+   stop==='gift'?[0,0,0,.99,.99,.99,.9,.5]:
+   stop==='four'?(mode==='bus'?[0,0,.99,.5]:[0,.99,.5]):
+   stop==='quantity'?[0,0,0,0,0,0,0,.7,.95]:[]
+  if(stop!=='random')Math.random=()=>draws.shift()??0
+  mission('start')
+  Math.random=random
+  check(main.inert&&query('.mission-panel'))
+  if(stop==='phone'||stop==='phonepay')check(query('li div').textContent==='결제 · 휴대폰 페이 결제')
+  if(stop==='qr')check(query('li div').textContent==='결제 · 간편 QR 결제')
+  if(stop==='coupon')check(query('li:last-child div').textContent==='결제 · 모바일쿠폰')
+  if(snap('phone')||snap('qr')||snap('coupon'))return
+  if(stop==='gift'){
+   const rows=[...query('ol').children].map(li=>li.querySelector('div').textContent)
+   check(rows.shift()==='결제 · 국제마트 상품권')
+   const sum=rows.reduce((n,row,i)=>n+Number(row.match(/(\d+)개$/)[1])*daiso.goods[i][2],0)
+   check(sum>0&&sum<=daiso.giftBalance)
+   document.title='PASS gift '+sum
+   return
+  }
+  if(stop==='focus'){
+   const dialog=query('.mission-panel')
+   window.dispatchEvent(new Event('focus'))
+   check(dialog.isConnected&&main.inert)
+   back()
+   check(!main.inert&&!query('.mission-panel'))
+   document.title='PASS mission focus'
+   return
+  }
+  if(snap('open')||snap('random'))return
+  const lines=query('ol').textContent
+  query('.mission-shade').click()
+  check(!main.inert&&!query('ol'))
+  mission('open')
+  check(lines===query('ol').textContent)
+  if(stop==='quit'){
+   mission('quit')
+   check(!main.inert&&!query('ol')&&query('[data-mission="open"]'))
+   document.title='PASS quit';return
+  }
+  mission('continue')
+  if(stop==='glow'){
+   const button=query('.mission-pill')
+   const halo=()=>button.getAnimations({subtree:true}).find(a=>a.animationName==='mission-halo')
+   const animation=halo()
+   const rect=button.getBoundingClientRect()
+   const hit=()=>document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2).closest('button')
+   check(animation&&animation.playState==='running'&&hit()===button)
+   check(animation.effect.getKeyframes().every(f=>'opacity' in f&&!('boxShadow' in f)&&!('borderColor' in f)))
+   for(const time of [0,575,1150,1725,2300]){
+    animation.currentTime=time
+    const box=button.getBoundingClientRect()
+    check(box.width===rect.width&&box.height===rect.height&&hit()===button)
+   }
+   hit().click()
+   check(animation.playState==='paused'&&query('ol').textContent===lines)
+   mission('continue')
+   check(halo()===animation&&animation.playState==='running')
+   click('open 0')
+   check(halo()===animation&&hit()===button)
+   hit().click()
+   mission('quit')
+   check(!halo())
+   document.title='PASS glow'
+   return
+  }
+  if(mode==='restaurant'||mode==='table'){
+   await wait(300)
+   if(snap('active'))return
+   const floating=query('.mission-pill')
+   click('open 0')
+   check(query('.mission-pill')===floating)
+   click('save','cat 1','open 9','save')
+   if(stop==='fail')click('open 10','save')
+   else click('cat 2','open 18','save')
+   if(stop==='quantity')click('plus 1','plus 2','plus 2')
+   if(stop==='wrong')click('plus 0')
+   if(stop==='zero')click('plus 0','plus 1','plus 2')
+   mission('open');check(query('ol').textContent===lines);mission('continue')
+   click('review','pay')
+   check(query('.mission-pill')===floating)
+   if(snap('pay'))return
+   if(stop==='fail'||stop==='zero')click('defer','confirmLater')
+   else{click('credit');await approve();click('next')}
+   if(stop==='direct'){
+    mission('results')
+    check(query('.mission-score').textContent==='100점')
+    mission('confirm')
+    check(!main.inert&&s.cart.length===3)
+   }
+   click('receipt','reset')
+   if(stop==='direct'){check(!query('ol'));document.title='PASS direct';return}
+  }else if(mode==='cafe'){
+   if(snap('active'))return
+   click('open 0','save','cat 1','open 1','save','cat 2','open '+cafeTeas[0],'save','where','in','credit','skip')
+   await approve();click('next','reset')
+  }else if(mode==='burger'){
+   click('beginOrder','eat')
+   if(snap('active'))return
+   click('cat 2','product 5','bun 2','set 0','save','cat 3','product 16','save','cat 4','product 32','temp 1','save','review','card','insertCard')
+   await wait(2450);click('takeCard');await wait(650);click('print','again')
+  }else if(mode==='daiso'){
+   if(stop==='phonepay')click('normal','method pay','noBags')
+   else{click('normal','method card','feed');await wait(800);click('noBags')}
+   if(snap('active'))return
+   for(let i=0;i<3;i++){click('item '+i);await wait(750)}
+   click('review','confirm','skip')
+   if(stop==='phonepay'){click('presentCode');await wait(2700)}
+   else{await wait(2100);click('take')}
+   click('again','homeConfirm')
+  }else if(mode==='gas'){
+   click('pad','point','fuel')
+   if(snap('active'))return
+   click('choose 0','method 0',stop==='partial'?'won 30000':'won 20000','approve')
+   await wait(1700);click('lift 0');await wait(9000);click('lift 0','skip','pulling');await wait(1000)
+  }else if(mode==='bus'){
+   click('bBuy')
+   if(snap('active'))return
+   click('bDest 0','bTrip 0','bPlus 0')
+   if(stop==='four')click('bPlus 0','bPlus 1','bPlus 1')
+   click('bPay')
+   for(let i=0;i<(stop==='four'?4:1);i++)main.querySelector('button[data-act^="bSeat "]:enabled:not(.b-picked)').click()
+   click('bCheckout','bRead')
+   await wait(1650);click('bPull');await wait(2500);click('bCollect')
+   if(stop==='four')click('bCollect','bCollect','bCollect')
+  }else if(mode==='train'){
+   click('buy')
+   if(snap('active'))return
+   click('station 1','field 2','month 1','day 8')
+   if(stop==='four')click('field 5','more 0','more 1','more 1')
+   click('search')
+   await wait(500);click('room 0','autoSeat','skip','close','method 0','proceed','insert','charge')
+   await wait(1300);click('pullCard');await wait(1150);click('take','next')
+   if(stop==='four')click('next','next','next')
+  }
+  const total=mode==='gas'?3:4
+  const matched=({fail:2,wrong:3,zero:0,partial:2})[stop]??total
+  if(query('.mission-score')?.textContent!==Math.round(matched*100/total)+'점')throw Error('result '+document.querySelector('#missions').textContent)
+  check(!query('.mission-intro p'))
+  check(document.querySelectorAll('#missions .score-spark').length===(matched===total?2:0))
+  check(document.querySelectorAll('#missions li .pass').length===matched)
+  check(document.querySelectorAll('#missions li .fail').length===total-matched+(stop==='fail'?1:0))
+  if(['result','fail','wrong','zero','partial','quantity','four'].some(snap))return
+  mission('confirm')
+  check(!document.body.classList.contains('mission-active')&&!main.inert&&!s.cart.length)
+  document.title='PASS '+mode
+  return
+ }
+ if(location.search.startsWith('?burger')&&!location.search.startsWith('?burgerGuide')){
+  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+  async function insertBurgerCard(){
+   check(!main.querySelector('[data-act="ic"]'))
+   click('insertCard')
+   check(s.page==='inserting'&&!s.popup&&s.cardInserted)
+   await wait(750)
+   check(s.page==='processing'&&!s.popup&&s.cardInserted&&!main.querySelector('.f-pad'))
+  }
+  async function takeBurgerCard(){
+   check(s.page==='collect'&&s.cardInserted&&!main.querySelector('[data-act="print"]'))
+   back()
+   check(s.page==='collect')
+   click('takeCard')
+   check(s.page==='withdrawing')
+   await wait(620)
+   check(s.page==='done'&&!s.cardInserted)
+  }
+  const stop=n=>{
+   check(!main.querySelector('.f-steps,.f-foot,#ff-top,[data-act="fold"],[data-act="one"],[data-act="discount"],[data-act="other"]'))
+   check(!/롯데리아|리아불고기|L\.POINT|undefined|NaN/.test(main.textContent))
+   if(location.search==='?burger-'+n){document.title='PASS '+n;return true}
+  }
+  click('burger')
+  if(stop('welcome'))return
+  click('beginOrder','pause')
+  if(stop('place'))return
+  click('eat')
+  if(location.search.startsWith('?burger-ticket')){
+   click('ticket')
+   if(stop('ticket'))return
+   click('manual',...Array(16).fill('digit 0'),'digitsOK','redeem 0')
+   if(stop('ticketChoice'))return
+   click('redeemOK','ticketBurger 1','side 16','drink 51','save')
+   if(stop('ticketMore'))return
+   click('menu','review')
+   check(burger.due()===800)
+   if(stop('ticketReview'))return
+   click('points','digit 0','back')
+   check(s.page==='review'&&!s.popup&&!s.digits)
+   click('points',...Array(8).fill('digit 0'),'digitsOK','card')
+   await insertBurgerCard()
+   await new Promise(r=>setTimeout(r,1750))
+   await takeBurgerCard()
+   check(s.page==='done'&&s.points)
+   document.title='PASS ticket'
+   return
+  }
+  if(stop('sets'))return
+  for(const i of [0,1,3,4,5,2]){
+   click('cat '+i)
+   check(main.querySelector('.f-cats').getBoundingClientRect().right<=main.querySelector('.f-list').getBoundingClientRect().left+1)
+   for(const b of main.querySelectorAll('.f-list button'))check(!b.disabled&&b.querySelector('.gb-photo')&&b.scrollWidth<=b.clientWidth+1)
+   if(stop('cat'+i))return
+  }
+  if(stop('menu'))return
+  click('product 4','bun 2','set 0','save','removeItem 0','delete','product 5','save')
+  check(s.popup==='msg')
+  click('back','bun 2','set 1')
+  check(main.querySelector('#ff-drink button:nth-child(3)').dataset.act==='drink 50')
+  check(main.querySelector('#ff-drink button:nth-child(6)').dataset.act==='drink 51')
+  if(location.search==='?burger-drinks'){main.querySelector('#ff-drink').scrollIntoView();stop('drinks');return}
+  if(stop('detail'))return
+  click('side 16','drink 51','save')
+  check(burger.due()===7500)
+  click('edit 0','drink 50','save')
+  check(burger.due()===7200)
+  if(stop('cart'))return
+  click('review')
+  if(stop('review'))return
+  click('card')
+  if(stop('card'))return
+  await insertBurgerCard()
+  check(!s.points)
+  if(stop('processing'))return
+  await new Promise(r=>setTimeout(r,1750))
+  if(stop('collect'))return
+  await takeBurgerCard()
+  if(stop('done'))return
+  click('print')
+  const paper=main.querySelector('.gb-receipt')
+  check(paper.querySelector('.gb-paper-number strong').textContent===String(s.orderNo))
+  check(paper.querySelector('.gb-paper-name').textContent==='국제버거'&&!paper.querySelector('img,svg'))
+  check(paper.querySelector('.gb-paper-total b').textContent===money(burger.due()))
+  if(stop('receipt'))return
+  click('again','pack','cat 4','product 48','temp 1','save','review','cash','complete')
+  await new Promise(r=>setTimeout(r,1750))
+  check(s.page==='done'&&burger.due()===2200)
+  click('again','pack','cat 5','product 25','save','review','points',...Array(8).fill('digit 0'),'digitsOK','card')
+  await insertBurgerCard()
+  await new Promise(r=>setTimeout(r,1750))
+  await takeBurgerCard()
+  check(s.page==='done'&&s.mode==='burger'&&burger.due()===2200)
+  click('again','leave','confirmLeave')
+  check(s.page==='launcher')
+  document.title='PASS burger'
+  return
+ }
+ if(location.search==='?rapid'){
+  for(const mode of ['restaurant','table','cafe']){
+   click(mode,'start','open 0')
+   const sheet=main.querySelector('[role="dialog"]')
+   const product=main.querySelector('[data-act="open 0"]')
+   const tap=action=>main.querySelector('[data-act="'+action+'"]').click()
+   const assertQty=(qty,amount)=>{
+    check(amount.textContent===money(cost(qty)))
+    check(product.isConnected)
+   }
+   for(let i=0;i<100;i++)tap('more')
+   check(s.draft.qty===(mode==='cafe'?101:99)&&sheet.isConnected)
+   assertQty(s.draft,sheet.querySelector('.c-head strong,footer>b'))
+   for(let i=0;i<102;i++)tap('less')
+   check(s.draft.qty===1)
+   click('save')
+   const line=main.querySelector('.item,.c-line')
+   for(let i=0;i<100;i++)tap('plus 0')
+   check(line.isConnected&&s.cart[0].qty===(mode==='cafe'?101:99))
+   assertQty(s.cart[0],line.querySelector('.subtotal,.c-line>b'))
+   check(main.querySelector('.c-total>b,aside .total b').textContent===money(total()))
+   for(let i=0;i<102;i++)tap('minus 0')
+   check(s.cart[0].qty===1&&line.querySelector('[data-act="minus 0"]').disabled)
+   reset()
+  }
+  document.title='PASS rapid'
+  return
+ }
+ if(location.search==='?bench'){
+  const stats=[]
+  for(const mode of ['table','restaurant','cafe']){
+   click(mode,'start','open 0')
+   const times=[]
+   for(let j=0;j<46;j++){
+    const b=main.querySelector('[data-act="'+(j%2?'less':'more')+'"]')
+    const t=performance.now()
+    for(const type of ['pointerdown','pointerup'])b.dispatchEvent(new PointerEvent(type,{bubbles:true,isPrimary:true,pointerId:1}))
+    b.click()
+    void main.offsetHeight
+    if(j>=6)times.push(performance.now()-t)
+   }
+   check(s.draft.qty===1)
+   times.sort((a,b)=>a-b)
+   stats.push(mode+' median/p90 '+times[20].toFixed(2)+'/'+times[35].toFixed(2)+'ms')
+   reset()
+  }
+  document.title='PASS '+stats.join(' ')
+  return
+ }
+ if(location.search.startsWith('?tableScroll')){
+  click('table','start')
+  if(location.search.startsWith('?tableScrollChinese')){
+   click('cat 1')
+   const dish=main.querySelectorAll('.menu-group')[1].querySelectorAll('article')[6]
+   dish.scrollIntoView({block:'center'})
+   if(location.search==='?tableScrollChineseDetail')click('open '+names.indexOf('백짬뽕'))
+   document.title='PASS Chinese'
+   return
+  }
+  const menu=main.querySelector('.menu')
+  check([...menu.querySelectorAll('h2')].map(h=>h.textContent).join()===groups.join())
+  check(menu.querySelectorAll('article').length===items.length)
+  for(let i=groups.length-1;i>=0;i--){
+   click('cat '+i)
+   check(Math.abs(menu.children[i].getBoundingClientRect().top)<2)
+   check(main.querySelector('nav .selected').textContent===groups[i])
+  }
+  menu.scrollTop=menu.children[1].offsetTop+80
+  menu.dispatchEvent(new Event('scroll'))
+  check(main.querySelector('nav .selected').textContent==='중식')
+  const y=menu.scrollTop
+  click('open '+lists[1][0],'save')
+  const restored=main.querySelector('.menu')
+  check(restored.scrollTop===y&&s.cat===1)
+  if(location.search==='?tableScroll')restored.scrollTop=restored.children[1].offsetTop-innerHeight*.5
+  else click('cat 0')
+  document.title='PASS'
+  return
+ }
  async function waitForTicket(){
   const button=main.querySelector('.f-scanning')
   check(button?.disabled&&!s.popup)
@@ -43,7 +489,726 @@ try {
   check(s.popup==='choose')
  }
  check(groups.join()==='한식,중식,양식,일식,사이드,음료')
- check(document.querySelectorAll('.tile').length===8&&document.querySelectorAll('.pending').length===3)
+ const tiles=[...document.querySelectorAll('.launcher .tile')]
+ check(tiles.length===9&&tiles[7].dataset.act==='bus')
+ check(tiles[8].dataset.act==='train'&&tiles[8].textContent==='기차')
+ if(location.search.startsWith('?welcome')){
+  click('restaurant')
+  check(main.querySelector('.order-invite').textContent.includes('터치'))
+  if(location.search==='?welcomeRestaurant'){document.title='PASS restaurant';return}
+  click('start')
+  check(s.page==='menu')
+  reset()
+  click('table')
+  for(let i=0;i<=3;i++){
+   if(i)await new Promise(resolve=>setTimeout(resolve,6050))
+   document.getAnimations().forEach(a=>a.finish())
+   const promo=main.querySelector('.special.showing')
+   const dish=tableSpecials[i%3].item
+   check(promo.textContent.includes(dish.name)&&promo.textContent.includes(money(dish.price)))
+   check(!main.textContent.includes('터치'))
+   if(location.search==='?welcome'+i){clearInterval(specialTimer);document.title='PASS promo '+i;return}
+  }
+  document.elementFromPoint(innerWidth*.75,innerHeight*.5).click()
+  check(s.page==='menu'&&main.querySelector('.menu')&&!main.querySelector('.special'))
+  document.title='PASS welcome'
+  return
+ }
+ if(location.search.startsWith('?homeCheck')){
+  const cases=[
+   ['restaurant',[],'reset'],['table',[],'reset'],['cafe',[],'reset'],
+   ['daiso',['normal','method qr','noBags'],'home'],['hospital',['register','num 1'],'home'],
+   ['hospital',['billing'],'home'],['gas',['pad','point','fuel','choose 0'],'home'],
+   ['bus',['bBuy','bDest 0','bTrip 0','bPlus 0'],'bHome'],['train',[],'exit']
+  ]
+  for(const [mode,steps,action] of cases){
+   click(mode,...steps)
+   const before=JSON.stringify(s)
+   click(action)
+   check(homePrompt.open&&homePrompt.textContent.includes('메인메뉴로'))
+   if(location.search==='?homeCheck-'+mode){document.title='PASS home '+mode;return}
+   click('homeCancel')
+   check(!homePrompt.open&&JSON.stringify(s)===before)
+   click(action);back()
+   check(!homePrompt.open&&JSON.stringify(s)===before)
+   click(action,'homeConfirm')
+   check(!homePrompt.open&&s.page==='launcher')
+  }
+  document.title='PASS home checks';return
+ }
+ if(location.search==='?homeIcons'){
+  for(const [mode,action] of [['daiso','home'],['bus','bHome'],['gas','home']]){
+   click(mode)
+   const home=main.querySelector('.home-button')
+   check(home.dataset.act===action&&home.querySelector('svg')&&home.offsetWidth===home.offsetHeight)
+   click(action,'homeConfirm')
+   check(s.page==='launcher')
+  }
+  document.title='PASS icons'
+  return
+ }
+ if(location.search.startsWith('?rotate')){
+  let landscape,letterbox
+  window.KioskDisplay={tableMode:(wide,fit)=>{landscape=wide;letterbox=fit}}
+  for(const mode of ['table','train']){
+   click(mode)
+   check(landscape&&!letterbox)
+   const icon=main.querySelector('.rotate-screen').getBoundingClientRect()
+   check(icon.width===icon.height&&document.elementFromPoint(icon.x+icon.width/2,icon.y+icon.height/2).closest('button').dataset.act==='rotateScreen')
+   click('rotateScreen')
+   check(!landscape&&s.portrait&&letterbox)
+   if(location.search==='?rotate-'+mode){document.title='PASS '+mode;return}
+   click('rotateScreen')
+   check(landscape&&!letterbox)
+   click('rotateScreen',mode==='train'?'buy':'start')
+   check(!landscape&&letterbox&&!main.querySelector('.rotate-screen'))
+   if(mode==='train'){
+    back()
+    check(!landscape&&letterbox&&s.page==='start')
+    click('exit','homeConfirm')
+   }else click('restart','reset')
+   check(!landscape&&!letterbox&&s.page==='launcher'&&!main.querySelector('.rotate-screen'))
+   click('gas')
+   check(!landscape&&!letterbox&&!main.querySelector('.rotate-screen'))
+   reset()
+   click(mode)
+   check(landscape)
+   back()
+   check(!landscape&&s.page==='launcher')
+  }
+  document.title='PASS rotate'
+  return
+ }
+ if(location.search==='?press'){
+  const fire=(b,type)=>b.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:1,isPrimary:true}))
+  const motion=b=>b.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.scale))
+  for(const mode of ['restaurant','table','cafe','fast','hospital','daiso','gas','bus','train']){
+   const tile=main.querySelector('[data-act="'+mode+'"]')
+   fire(tile,'pointerdown')
+   motion(tile).finish()
+   check(parseFloat(getComputedStyle(tile).scale)<1)
+   fire(tile,'pointerup')
+   tile.click()
+   const b=main.querySelector('button:enabled')
+   fire(b,'pointerdown')
+   check(!!motion(b))
+   fire(b,'pointercancel')
+   check(!motion(b))
+   reset()
+  }
+  click('table','start','open 0')
+  const more=()=>main.querySelector('[data-act="more"]')
+  const less=main.querySelector('[data-act="less"]')
+  fire(less,'pointerdown')
+  check(!motion(less))
+  for(let i=0;i<10;i++){
+   const b=more()
+   fire(b,'pointerdown')
+   fire(b,'pointerup')
+   b.click()
+   check(motion(more()).effect.getTiming().duration===210)
+  }
+  check(s.draft.qty===11)
+  document.title='PASS press'
+  return
+ }
+ if(location.search==='?launcherLinks'){
+  const orientations=[]
+  window.KioskDisplay={tableMode:landscape=>orientations.push(landscape)}
+  for(const [i,mode] of ['restaurant','table','cafe','fast','hospital','daiso','gas','bus','train'].entries()){
+   const tile=main.querySelectorAll('.tile')[i]
+   check(tile.dataset.act===mode&&getComputedStyle(tile,'::before').backgroundImage.includes('launcher-'))
+   const rect=tile.getBoundingClientRect()
+   document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2).click()
+   check(s.mode===mode&&!main.querySelector('.launcher'))
+   check(orientations.pop()===(mode==='train'||mode==='table'))
+   reset()
+   check(orientations.pop()===false)
+  }
+  document.title='PASS links'
+  return
+ }
+ if(location.search==='?launcher'){
+  check((await document.fonts.load('700 24px LauncherRound','테이블오더')).length===1)
+  const rects=tiles.map(tile=>tile.getBoundingClientRect())
+  for(const [selector,top,bottom] of [['.launcher h1',0,rects[0].top],['.launcher-brand',rects[8].bottom,innerHeight]]){
+   const r=main.querySelector(selector).getBoundingClientRect()
+   check(Math.abs(r.top+r.bottom-top-bottom)<1&&r.top>=top&&r.bottom<=bottom)
+   check(Math.abs(r.left+r.right-innerWidth)<1&&r.left>=0)
+  }
+  check(main.querySelector('.launcher h1 strong').textContent==='키오스크'&&main.querySelector('.launcher-brand').textContent==='주식회사 국제')
+  for(const [i,r] of rects.entries()){
+   check(Math.abs(r.width-r.height)<1)
+   check(r.left===rects[i%3].left&&r.top===rects[i-i%3].top)
+   check(Math.abs(r.width-rects[0].width)<1&&Math.abs(r.height-rects[0].height)<1)
+   check(r.right<=innerWidth&&r.bottom<=innerHeight&&tiles[i].scrollWidth<=tiles[i].clientWidth&&tiles[i].scrollHeight<=tiles[i].clientHeight)
+  }
+  document.title='PASS'
+  return
+ }
+ check(document.querySelectorAll('.tile')[6].dataset.act==='gas')
+ check(document.querySelectorAll('.tile')[5].dataset.act==='daiso')
+ if(location.search.startsWith('?train')){
+  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+  function snap(label){
+   for(const a of document.getAnimations()){
+    if(a.effect.getTiming().iterations!==Infinity)a.finish()
+    else if(location.search==='?train-card'&&a.animationName==='rt-prompt'){
+     a.pause()
+     a.currentTime=a.effect.getTiming().duration/2
+    }
+   }
+   if(location.search!=='?train-'+label)return false
+   document.title='PASS '+label
+   return true
+  }
+  const enter=n=>{for(const d of n)click('digit '+(+d?+d-1:10));click('keyOK')}
+  if(location.search==='?train-clock'){
+   const LocalDate=Date
+   let clock=new LocalDate(2027,11,31,23,59,59,800)
+   window.Date=class extends LocalDate{
+    constructor(...args){super(...(args.length?args:[+clock]))}
+   }
+   try{
+    click('train','buy','field 2')
+    check(s.minute===1439&&s.today.getDate()===31)
+    clock=new LocalDate(2028,0,1,0,0,0)
+    await wait(350)
+    check(+s.today===+new LocalDate(2028,0,1)&&+s.day===+s.today&&s.minute===0)
+    clock=new LocalDate(2028,1,29,10,15)
+    window.dispatchEvent(new Event('focus'))
+    check(s.minute===615&&s.day.getDate()===29&&s.day.getMonth()===1)
+    click('month 1','day 5','field 3','hour 13')
+    clock=new LocalDate(2028,2,1,9,15)
+    document.dispatchEvent(new Event('visibilitychange'))
+    check(+s.day===+new LocalDate(2028,2,5)&&s.minute===780&&s.month===0)
+   }finally{window.Date=LocalDate}
+   reset()
+   document.title='PASS local clock'
+   return
+  }
+  click('train')
+  if(snap('start'))return
+  click('buy','station 1')
+  const device=new Date()
+  check(s.from===21&&s.to===1&&s.today.toDateString()===device.toDateString()&&s.minute===device.getHours()*60+device.getMinutes())
+  if(location.search==='?train-today'){click('field 2');snap('today');return}
+  if(snap('form'))return
+  click('field 2','month 1','day 8')
+  if(snap('date'))return
+  click('field 3','hour 9')
+  if(snap('time'))return
+  click('field 4','kind 1','field 5','more 1')
+  if(snap('people'))return
+  click('field 6','direction 1','search')
+  await wait(450)
+  if(snap('results'))return
+  click('room 0','seat 3A','seat 3A','seat 3A','seat 3B')
+  check(s.chosen.length===2&&main.querySelectorAll('.rt-picked').length===2)
+  if(snap('seats'))return
+  click('half 1')
+  check(main.querySelector('.rt-reverse .rt-aisle').textContent.includes('진행 방향'))
+  if(snap('reverse'))return
+  click('half 0')
+  check(!main.querySelector('.rt-reverse')&&main.querySelectorAll('.rt-picked').length===2)
+  click('acceptSeat')
+  check(s.sum===70200&&s.passengers.length===2)
+  if(snap('points'))return
+  click('skip','close')
+  if(snap('pay'))return
+  click('method 0','proceed')
+  const cardPrompt=()=>getComputedStyle(main.querySelector('.rt-m0')).animationName==='rt-prompt'
+  check(cardPrompt()===!matchMedia('(prefers-reduced-motion: reduce)').matches)
+  if(snap('card'))return
+  const rectTrain=cls=>main.querySelector(cls).getBoundingClientRect()
+  const beforeCard=rectTrain('.rt-m0'),slot=rectTrain('.rt-slot')
+  check(beforeCard.width<slot.width&&beforeCard.height>beforeCard.width&&beforeCard.bottom<=rectTrain('.rt-track').bottom+1)
+  click('insert')
+  check(!cardPrompt())
+  if(snap('inserted'))return
+  const insertedCard=rectTrain('.rt-m0')
+  check(Math.abs(insertedCard.top+insertedCard.height/2-rectTrain('.rt-track').top)<1)
+  click('charge')
+  await wait(1300)
+  check(s.page==='remove'&&!s.popup)
+  const pull=main.querySelector('.rt-ready')
+  const visible=pull.getBoundingClientRect()
+  check(document.elementFromPoint(visible.left+visible.width/2,visible.bottom-visible.height*.2)===pull)
+  if(location.search==='?train-remove'){document.title='PASS remove';return}
+  pull.click()
+  check(pull.disabled&&pull.matches('.rt-pulling')&&s.page==='remove')
+  await wait(1100)
+  check(s.page==='print')
+  if(snap('print'))return
+  click('take')
+  check(s.issued.toDateString()===new Date().toDateString())
+  const ticket=()=>main.querySelector('.rt-paper').innerText
+  check(['광주송정','용산','3A','46,800','09:43'].every(t=>ticket().includes(t)))
+  if(snap('ticket'))return
+  click('next')
+  check(ticket().includes('3B')&&ticket().includes('23,400'))
+  click('next','receipt','close','refund')
+  if(snap('refund'))return
+  click('readReturn')
+  check(main.querySelector('.rt-return').disabled)
+  window.dispatchEvent(new Event('focus'))
+  check(main.querySelector('.rt-return').disabled)
+  await wait(800)
+  click('returnTicket','close','find')
+  enter('1001')
+  click('book','member','number')
+  if(snap('keys'))return
+  enter('1234567890')
+  enter('1234')
+  click('close','method 2')
+  enter('1200')
+  check(s.used===1200)
+  click('close','method 1','proceed')
+  if(snap('cash'))return
+  click('note 50000')
+  const note=main.querySelector('.rt-m1')
+  click('charge')
+  check(s.popup==='busy'&&main.querySelector('.rt-m1')===note)
+  if(snap('charge'))return
+  await wait(1300)
+  check(s.page==='print'&&s.expected>0)
+  click('take','next','buy','tab 2','initial ㅁ','station 23','field 2','month 1','day 15','field 3','hour 10','field 4','kind 1','field 5')
+  for(let n=0;n<8;n++)click('more 0')
+  check(main.querySelector('[data-act="more 0"]').disabled)
+  click('field 6','place 1','direction 2','search')
+  await wait(450)
+  click('room 1','car 2','half 0')
+  const chooseFree=()=>main.querySelector('.rt-row button:enabled:not(.rt-picked)').click()
+  for(let n=0;n<9;n++)chooseFree()
+  check(s.chosen.length===9&&s.chosen.every(x=>x.car===2))
+  if(snap('group'))return
+  click('autoSeat','member','scanMember','earn','close')
+  check(new Set(s.passengers.map(p=>p.seat)).size===9&&s.passengers.every(p=>p.position==='역방향 · 창측'))
+  click('prev','prev','prev','field 5')
+  for(let n=0;n<8;n++)click('less 0')
+  click('search')
+  await wait(450)
+  click('room 0','autoSeat','skip','close','method 2','scanMember','earn','maxMiles','keyOK','proceed')
+  await wait(1000)
+  check(s.page==='print'&&s.used===s.sum&&s.sum===8400)
+  click('take','next','exit','homeConfirm','train','cancel')
+  enter('1001')
+  click('unbook','close','find')
+  check(s.popup==='message')
+  click('close','entry','admit','close','buy','field 0','station 0','field 1','station 3','field 2','month 1','day 12','field 3','hour 15','field 4','kind 1','search')
+  await wait(450)
+  check(s.from===0&&s.to===3&&s.trips[0].base===8400)
+  click('prev','field 0','index 1','station 21','field 1','station 15','search')
+  await wait(450)
+  check(s.trips.length===3&&s.trips.every(x=>x.practice))
+  if(snap('practice'))return
+  click('room 0','car 9','half 1')
+  chooseFree()
+  const selected=s.chosen[0]
+  click('acceptSeat')
+  check(s.passengers[0].car===9&&s.passengers[0].seat===selected.seat)
+  click('skip','close','first','homeConfirm','exit','homeConfirm')
+  check(s.page==='launcher')
+  document.title='PASS train'
+  return
+ }
+ if(location.search.startsWith('?bus')){
+  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+  function snap(name=s.page){
+   document.getAnimations().forEach(a=>a.finish())
+   document.title='PASS '+name
+   return location.search==='?bus-'+name
+  }
+  click('bus')
+  check(main.querySelector('.b-hero b').textContent==='광주(유·스퀘어)터미널')
+  if(snap())return
+  click('bBuy')
+  if(snap())return
+  click('bDest 0')
+  check(!main.textContent.includes('자유석')&&!main.textContent.includes('당일 유효')&&main.querySelector('[data-act="bPlus 0"]').disabled)
+  if(snap('seoul'))return
+  click('bTrip 0','bPlus 0','bPlus 1','bPay')
+  check(main.querySelectorAll('.b-seat-grid button').length===45&&main.querySelector('.b-taken').disabled)
+  click('bSeat 1','bSeat 2')
+  if(snap('seats'))return
+  click('bSeat 1')
+  check(main.querySelector('[data-act="bCheckout"]').disabled)
+  click('bSeat 5','bCheckout')
+  check(main.textContent.includes('2번 5번'))
+  click('bBack','bBack','bTrip 1')
+  check(!s.seats.length)
+  click('bStart','homeConfirm','bBuy')
+  function findDestination(id){
+   while(!main.querySelector('[data-act="bDest '+id+'"]'))click('bPage 1')
+   click('bDest '+id)
+  }
+  function destinations(){
+   const all=[]
+   do{
+    for(const button of main.querySelectorAll('.b-list button')){
+     if(button.scrollWidth>button.clientWidth+1||button.scrollHeight>button.clientHeight+1)throw Error(button.textContent+' overflow')
+     all.push(button.textContent)
+    }
+    if(main.querySelector('[data-act="bPage 1"]').disabled)return all
+    click('bPage 1')
+   }while(all.length<150)
+  }
+  const all=destinations()
+  check(all.length===117&&new Set(all).size===117&&!all.some(name=>name.startsWith('광주')))
+  click('bTab 1')
+  const byRegion=[]
+  for(const [i,size] of [26,22,22,36,11].entries()){
+   click('bFilter '+i)
+   if(snap('region'+i))return
+   const list=destinations()
+   check(list.length===size)
+   byRegion.push(...list)
+  }
+  check(all.sort().join()===byRegion.sort().join())
+  click('bTab 1','bFilter 0')
+  findDestination(19)
+  click('bTrip 0','bPlus 0','bPay','bSeat 4','bCheckout')
+  check(main.querySelectorAll('.b-wallet button').length===1&&main.querySelector('.b-wallet button').textContent==='에듀페이 간편결제')
+  click('bMobile 0')
+  check(s.wallet==='에듀페이 간편결제'&&main.textContent.includes('에듀페이 간편결제'))
+  click('bIssue')
+  await wait(1600)
+  check(main.querySelector('.b-paper').textContent.includes('센트럴시티'))
+  click('bCollect','bStart','homeConfirm','bBuy')
+  click('bTab 0')
+  click('bFilter 5','bDest 3')
+  check(s.trip===-1&&main.querySelector('[data-act="bPlus 0"]').disabled)
+  if(snap('depart'))return
+  click('bTrip 0','bPlus 0')
+  check(main.textContent.includes('12,200원')&&s.qty[0]===1)
+  if(snap('fare'))return
+  click('bPay')
+  if(snap())return
+  click('bRead')
+  await wait(1600)
+  check(s.page==='remove')
+  if(snap())return
+  check(main.querySelector('.b-card').getBoundingClientRect().top<main.querySelector('.b-pocket').getBoundingClientRect().top)
+  click('bPull')
+  check(s.page==='pulling'&&main.querySelector('.b-reader').disabled)
+  if(snap())return
+  await wait(2500)
+  check(s.page==='print'&&main.querySelector('.b-paper').textContent.includes('광주 → 부산서부'))
+  if(snap())return
+  click('bCollect','bStart','homeConfirm','bLookup')
+  if(snap())return
+  click('bKey 0','bKey 0','bKey 0','bKey 0','bFind')
+  check(s.error)
+  click('bKey 1','bKey 2','bKey 3','bKey 4','bFind','bIssue')
+  await wait(1600)
+  click('bCollect','bStart','homeConfirm','bBuy','bTab 1','bFilter 3')
+  findDestination(3)
+  click('bDate','bDay 2','bTrip 1','bPlus 0','bPlus 1','bPay')
+  check(main.querySelectorAll('.b-seat-grid button').length===28)
+  click('bSeat 7','bSeat 4')
+  if(snap('deluxe'))return
+  click('bCheckout')
+  if(snap('multi'))return
+  click('bMobile 0')
+  check(s.wallet==='에듀페이 간편결제'&&main.textContent.includes('에듀페이 간편결제'))
+  click('bIssue')
+  await wait(1600)
+  check(s.day===2&&s.qty[1]===1&&s.page==='print')
+  check(main.querySelector('.b-paper').textContent.includes('7번석'))
+  if(snap('ticket'))return
+  const firstQR=main.querySelector('.b-ticket-qr path').getAttribute('d')
+  const paper=main.querySelector('.b-paper').getBoundingClientRect()
+  const reel=main.querySelector('.b-reel').getBoundingClientRect()
+  const qr=main.querySelector('.b-ticket-qr').getBoundingClientRect()
+  check((paper.bottom-reel.top)/paper.height>.44&&(paper.bottom-reel.top)/paper.height<.51)
+  check(qr.top>=reel.top&&qr.bottom<=reel.bottom)
+  click('bCollect')
+  check(firstQR!==main.querySelector('.b-ticket-qr path').getAttribute('d'))
+  check(main.querySelector('.b-paper').textContent.includes('4번석')&&main.querySelector('.b-paper').textContent.includes('학생'))
+  click('bCollect','bHome','homeConfirm')
+  check(s.page==='launcher')
+  document.title='PASS bus'
+  return
+ }
+ if(location.search.startsWith('?gas')){
+  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+  function snap(){
+   document.getAnimations().forEach(a=>a.finish())
+   document.title='PASS '+s.page
+   return location.search==='?gas-'+s.page
+  }
+  click('gas')
+  if(snap())return
+  click('pad','point')
+  if(snap())return
+  if(location.search.startsWith('?gas-coupon')||location.search.startsWith('?gas-mobile')){
+   const coupon=location.search.startsWith('?gas-coupon')
+   click('fuel','choose 1',coupon?'method 3':'method 1','won 30000')
+   check(main.querySelector('.g-scanner').textContent==='스캐너')
+   check(main.querySelector('.g-device[data-act="approve"]').disabled&&!main.querySelector('.g-card,.g-slot'))
+   check(main.querySelector('.g-coupon-phone .g-bars')&&main.querySelector('.g-scanner').scrollWidth<=main.querySelector('.g-scanner').clientWidth)
+   snap()
+   if(location.search==='?gas-coupon'||location.search==='?gas-mobile')return
+   click('scanMobile')
+   check(s.page==='approve'&&main.querySelector('.g-scanner').disabled)
+   await wait(1800)
+   check(s.page==='pump'&&!main.querySelector('.g-card'))
+   click('lift 1')
+   await wait(9000)
+   click('lift 1','skip')
+   check(s.page==='done'&&s.amount===30000&&main.textContent.includes(coupon?'모바일 쿠폰':'간편결제'))
+   document.title=coupon?'PASS coupon':'PASS mobile'
+   return
+  }
+  click('fuel','choose 1','method 0')
+  if(snap())return
+  click('won 70000')
+  const rect=selector=>main.querySelector(selector).getBoundingClientRect()
+  function checkHardware(){
+   for(const selector of ['.g-reader','.g-track','.g-printer','.g-handle.g-f0','.g-handle.g-f1']){
+    const box=rect(selector)
+    check(box.width>0&&box.top>=rect('.g-screen').bottom&&box.bottom<=innerHeight)
+   }
+   check(Math.abs(rect('.g-handles').top-innerHeight*.72)<1)
+  }
+  const slot=rect('.g-reader div'),card=rect('.g-m0')
+  check(slot.width>card.width&&slot.width<card.width*1.15)
+  check(Math.abs(slot.left+slot.right-card.left-card.right)<2&&card.top>=slot.top&&card.top<slot.bottom)
+  if(snap())return
+  checkHardware()
+  click('approve')
+  if(snap())return
+  await wait(1700)
+  click('lift 0')
+  check(s.page==='pump')
+  checkHardware()
+  click('lift 1')
+  await wait(1500)
+  const current=main.querySelector('#g-won').textContent
+  if(snap())return
+  await wait(900)
+  check(current!=='0'&&current!==main.querySelector('#g-won').textContent)
+  await wait(9000)
+  check(s.page==='return'&&main.querySelector('#g-won').textContent==='70,000'&&main.querySelector('#g-liters').textContent==='41.67')
+  click('lift 1')
+  if(snap())return
+  checkHardware()
+  check(s.page==='receipt'&&!main.querySelector('#g-time')&&!main.textContent.includes('자동으로 출력'))
+  if(location.search==='?gas-wait'){
+   await wait(35000)
+   check(s.page==='receipt'&&!main.querySelector('.g-slip'))
+   click('skip')
+   check(s.page==='take'&&!s.print)
+   document.title='PASS manual receipt'
+   return
+  }
+  click('print')
+  check(s.page==='paper'&&main.querySelector('.g-slip').textContent.includes('70,000원'))
+  if(snap())return
+  checkHardware()
+  click('collect')
+  if(snap())return
+  check(main.querySelector('.g-m0').getBoundingClientRect().top<main.querySelector('.g-slot').getBoundingClientRect().top)
+  click('pulling')
+  check(s.page==='pulling')
+  await wait(950)
+  check(main.textContent.includes('41.67 L')&&main.textContent.includes('70,000원'))
+  if(snap())return
+  click('cancel','pad','point','points')
+  if(snap())return
+  check(!s.points&&s.page==='swipe')
+  checkHardware()
+  click('readPoint')
+  if(location.search==='?gas-turn'){
+   clearTimeout(approvalTimer)
+   document.getAnimations().forEach(a=>a.finish())
+   const card=rect('.g-swipe'),rail=rect('.g-rail')
+   const stripe=card.right-card.width*.185
+   check(stripe>rail.left&&stripe<rail.right)
+   check(+getComputedStyle(main.querySelector('.g-rail')).zIndex>+getComputedStyle(main.querySelector('.g-swipe')).zIndex)
+   snap()
+   return
+  }
+  await wait(2600)
+  snap()
+  check(s.points&&s.page==='fuel')
+  click('prev','points')
+  const pointCard=main.querySelector('.g-swipe')
+  function swipe(y){
+   for(const type of ['pointerdown','pointermove','pointerup']){
+    pointCard.dispatchEvent(new PointerEvent(type,{isPrimary:true,clientY:type==='pointerdown'?0:y}))
+   }
+  }
+  swipe(10)
+  check(!pointCard.disabled)
+  swipe(300)
+  await wait(2600)
+  snap()
+  check(s.points&&s.page==='fuel')
+  click('choose 0','method 2','custom','unit 1','digit 2','digit 0','set')
+  check(s.amount===30800)
+  click('prev','prev','full')
+  check(s.amount===61600)
+  click('home','homeConfirm')
+  document.title='PASS gas'
+  return
+ }
+ if(location.search.startsWith('?daiso')){
+  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+  function stop(page){
+   if(s.page!==page)throw Error('Expected '+page)
+   const monitor=main.querySelector('.d-monitor').getBoundingClientRect()
+   for(const el of main.querySelectorAll('.d-box,.d-screen button,.d-box button')){
+    if(!el.closest('.d-list')&&el.getBoundingClientRect().bottom>monitor.bottom)throw Error(page+' outside monitor')
+   }
+   if(page==='scan')check(main.querySelector('.d-list').clientHeight>80)
+   if(page==='insert'||page==='remove'){
+    const slot=main.querySelector('.d-slot'), bounds=slot.getBoundingClientRect()
+    const cardRect=slot.querySelector('.d-card').getBoundingClientRect()
+    check(Math.abs(cardRect.width-parseFloat(getComputedStyle(slot,'::before').width))<1)
+    check(Math.abs(cardRect.left+cardRect.right-bounds.left-bounds.right)<1)
+    check(cardRect.bottom<main.querySelector('.d-shelf .d-item').getBoundingClientRect().top)
+    for(const card of main.querySelectorAll('.d-card'))check(card.offsetHeight>card.offsetWidth)
+   }
+   for(const b of main.querySelectorAll('.daiso button:enabled')){
+    if(b.closest('[inert],.d-list'))continue
+    const r=b.getBoundingClientRect()
+    if(r.bottom>innerHeight+1||r.top<0||!b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))throw Error(page+' covered '+b.dataset.act)
+   }
+   if(location.search==='?daiso-'+page){document.title='PASS';return true}
+  }
+  check(tiles[5].textContent==='생활용품')
+  click('daiso')
+  check(main.querySelector('.d-head').textContent.startsWith('국제마트'))
+  check(main.querySelector('.d-head img.d-logo').getAttribute('src')==='gas-wing.svg')
+  if(stop('start'))return
+  click('normal')
+  const qrLogos=[...main.querySelectorAll('.d-qrpay i')]
+  check(qrLogos.map(el=>el.innerText.replace(/\s+/g,' ')).join('|')==='edu pay|digital pay|KUKJE')
+  check(qrLogos.every(el=>el.scrollWidth<=el.clientWidth&&el.offsetTop===qrLogos[0].offsetTop))
+  if(stop('choose'))return
+  click('method card')
+  if(stop('insert'))return
+  click('feed')
+  await wait(800)
+  if(stop('bag'))return
+  check(!main.querySelector('.d-bag .d-logo'))
+  check([...main.querySelectorAll('.d-bags b')].map(b=>b.textContent).join()==='200원,200원,200원')
+  click('bagAdd 1','bags','bagAdd 2','bags','bagMinus 2')
+  check(s.bags.join()==='0,1,0'&&main.querySelectorAll('.d-pack .d-code').length===4)
+  for(const qr of main.querySelectorAll('.d-guide .d-code,.d-pack .d-code')){
+   check(getComputedStyle(qr).outlineColor==='rgb(255, 133, 27)')
+  }
+  const homeRect=main.querySelector('.d-head .home-button').getBoundingClientRect()
+  const wingRect=main.querySelector('.d-head .d-logo').getBoundingClientRect()
+  check(Math.abs(homeRect.width-homeRect.height)<1&&wingRect.left-homeRect.right>homeRect.width*.35)
+  for(const pack of main.querySelectorAll('.d-pack')){
+   const box=pack.getBoundingClientRect(), qr=pack.querySelector('.d-code').getBoundingClientRect()
+   const label=pack.querySelector('b').getBoundingClientRect()
+   check(qr.left>box.left+box.width/2&&qr.top<box.top+box.height/4)
+   check(label.right<qr.left||label.top>qr.bottom)
+  }
+  const item=main.querySelector('[data-act="item 0"]')
+  const sensor=main.querySelector('.d-sensor').getBoundingClientRect()
+  const pos=item.getBoundingClientRect()
+  item.setPointerCapture=()=>{}
+  item.onpointerdown({currentTarget:item,isPrimary:true,button:0,clientX:pos.x,clientY:pos.y})
+  const drop={clientX:sensor.x+sensor.width/2,clientY:sensor.y+sensor.height/2}
+  item.onpointermove(drop)
+  item.onpointerup(drop)
+  item.click()
+  await wait(700)
+  check(s.cart[0].qty===1)
+  if(stop('scan'))return
+  click('staff','back','manual','key 4','key 8','key 6','key 3','key 8','enter')
+  check(s.cart[0].qty===2)
+  click('minus 0','review')
+  check(main.querySelector('.d-box').textContent.includes('1,200원'))
+  if(stop('review'))return
+  click('back','review','confirm')
+  if(stop('member'))return
+  check(!main.querySelector('[data-act="memberQR"]')&&!main.querySelector('.d-entry').textContent.includes('QR'))
+  click('skip')
+  check(!s.digits&&main.textContent.includes('1,200원'))
+  await wait(1900)
+  if(stop('remove'))return
+  click('take')
+  if(stop('done'))return
+  click('print')
+  for(const animation of main.querySelector('.d-paper').getAnimations())animation.finish()
+  check(main.querySelector('.d-paper').textContent.includes('국제마트'))
+  if(stop('printed'))return
+  click('again','normal','method qr','noBags')
+  const bagButton=main.querySelector('.d-head [data-act="bags"]')
+  const staffRect=main.querySelector('.d-head .d-call').getBoundingClientRect()
+  const bagRect=bagButton.getBoundingClientRect()
+  check(bagButton.textContent==='봉투 구매'&&staffRect.right<bagRect.left)
+  check(staffRect.top===bagRect.top&&staffRect.bottom===bagRect.bottom&&Math.abs(staffRect.width-bagRect.width)<1)
+  const hardware=main.querySelector('.d-hardware')
+  check(hardware.firstElementChild.matches('.d-unit')&&hardware.lastElementChild.matches('.d-reader')&&hardware.children.length===2)
+  click('bags','bagAdd 1')
+  check(s.page==='scan'&&s.bags.join()==='0,1,0'&&main.querySelector('.d-list').textContent.includes('200원'))
+  click('item 2')
+  await wait(700)
+  click('bags','bagAdd 1')
+  check(s.bags[1]===2&&s.cart.length===1&&main.querySelector('.d-side').textContent.includes('1,900원'))
+  if(location.search==='?daiso-bagAdd'){document.title='PASS';return}
+  click('bagMinus 1','bags','noBags')
+  click('review','confirm','key 11',...Array(8).fill('key 0'),'enter')
+  check(!s.digits&&s.earn&&s.page==='present')
+  click('back','skip')
+  const qrReader=main.querySelector('.d-unit')
+  const windowRect=qrReader.querySelector('.d-sensor.active').getBoundingClientRect()
+  if(location.search==='?daiso-presentQR'){document.title='PASS';return}
+  const mobile=main.querySelector('.d-qr-phone')
+  mobile.setPointerCapture=()=>{}
+  const start=mobile.getBoundingClientRect()
+  mobile.onpointerdown({currentTarget:mobile,isPrimary:true,button:0,clientX:start.x,clientY:start.y})
+  mobile.onpointerup({clientX:windowRect.x+windowRect.width/2,clientY:windowRect.y+windowRect.height/2})
+  check(qrReader.classList.contains('d-light'))
+  await wait(2600)
+  check(!s.earn&&s.page==='done')
+  click('again','homeConfirm','normal','balance')
+  const gift=main.querySelector('.d-device')
+  const reader=main.querySelector('.d-unit')
+  check(reader&&main.querySelector('.d-screen').textContent.includes('왼쪽 스캐너'))
+  if(stop('balance'))return
+  gift.setPointerCapture=()=>{}
+  function dragGiftTo(el){
+   const from=gift.getBoundingClientRect(),to=el.getBoundingClientRect()
+   gift.onpointerdown({currentTarget:gift,isPrimary:true,button:0,clientX:from.x,clientY:from.y})
+   gift.onpointerup({clientX:to.left+to.width/2,clientY:to.top+to.height/2})
+   gift.click()
+  }
+  dragGiftTo(main.querySelector('.d-reader'))
+  check(!s.busy&&!main.querySelector('.d-light'))
+  dragGiftTo(reader.querySelector('.d-sensor.active'))
+  check(reader.classList.contains('d-light'))
+  await wait(700)
+  check(s.page==='funds')
+  click('choose')
+  for(const method of ['pay','gift','qr']){
+   click('method '+method,'noBags','item 3')
+   await wait(700)
+   click('review','confirm','skip')
+   if(method==='pay'){
+    const phone=main.querySelector('.d-phone .d-pay')
+    check(phone.offsetHeight>phone.offsetWidth*1.6)
+    if(stop('present'))return
+   }
+   click('presentCode')
+   check(main.querySelector(method==='pay'?'.d-reader.d-light':'.d-unit.d-light'))
+   await wait(2600)
+   check(s.page==='done')
+   click('again','homeConfirm')
+   check(!main.querySelector('[data-act="quick"]'))
+   click('normal')
+  }
+  click('back','home','homeConfirm')
+  check(s.page==='launcher')
+  document.title='PASS'
+  return
+ }
  check(document.querySelectorAll('.tile')[3].dataset.act==='fast')
  if(location.search.startsWith('?hospital')){
   const stop=page=>{
@@ -63,6 +1228,13 @@ try {
    }
    if(location.search==='?hospital-'+page){document.title='PASS';return true}
   }
+  click('hospital')
+  check(main.querySelector('.h-top [data-act="home"]').textContent==='처음으로')
+  check(main.querySelector('.h-top [data-act="restart"]').textContent==='다시하기')
+  click('register','num 1','restart')
+  check(s.mode==='hospital'&&s.page==='lobby'&&!s.digits)
+  click('home','homeConfirm')
+  check(s.page==='launcher')
   click('hospital')
   if(stop('lobby'))return
   click('register')
@@ -172,14 +1344,15 @@ try {
   type(8)
   click('lookup','select','card','insert')
   await new Promise(r=>setTimeout(r,1900))
-  click('print no','exit')
+  click('print no','home','homeConfirm')
   check(s.page==='launcher')
   document.title='PASS'
   return
  }
- if(location.search.startsWith('?fast')){
+ if(location.search.startsWith('?fast')||location.search.startsWith('?burgerGuide')){
+  const local=location.search.startsWith('?burgerGuide')
   const stop=n=>{if(location.search!=='?fast'+n)return false;document.title='PASS';return true}
-  click('fast')
+  click(local?'burger':'fast')
   check(main.querySelector('.f-splash > .home-button[data-act="leave"] svg'))
   check(main.querySelector('.f-visible.slide1')&&!main.querySelector('.f-places,.f-foot'))
   if(stop('Ad'))return
@@ -191,28 +1364,47 @@ try {
    click('leave','confirmLeave','fast')
   }
   click('beginOrder','pause')
-  check(main.querySelector('.f-screen > .home-button[data-act="leave"] svg'))
+  check(main.querySelector('.f-screen .home-button[data-act="leave"] svg'))
   click('leave')
   check(main.querySelector('.overlay .body').textContent==='주문을 취소하고 처음으로 돌아갈까요?')
+  const leaveButton=main.querySelector('.overlay [data-act="confirmLeave"]')
+  check(leaveButton.textContent==='처음으로'&&leaveButton.offsetWidth>0)
+  const leaveStyle=getComputedStyle(leaveButton)
+  check(leaveStyle.backgroundColor==='rgb(229, 22, 34)'&&leaveStyle.color==='rgb(255, 255, 255)')
+  if(stop('Leave'))return
+  click('back')
+  check(!s.popup&&s.page==='place')
+  click('leave')
   main.querySelector('.overlay header button').click()
   check(!s.popup&&s.page==='place')
-  check(main.querySelector('.f-places')&&!main.querySelector('.f-posters'))
+  check(main.querySelector(local?'.gb-place':'.f-places')&&!main.querySelector('.f-posters'))
   if(stop(''))return
-  if(location.search.startsWith('?fastGuide')){
+  if(local||location.search.startsWith('?fastGuide')){
    for(const mode of [0,1]){
+    click('lesson '+mode,'guide','stopGuide')
+    check(s.guide==null&&!main.querySelector('.f-target'))
     click('lesson '+mode,'guide')
     for(let n=0;n<13;n++){
      const target=main.querySelector('.f-target')
-     check(target&&!target.disabled)
+     check(target&&!target.disabled&&!target.closest('[inert]'))
+     const before=JSON.stringify(s)
+     back()
+     check(getComputedStyle(target).animationName==='guideBlink'||matchMedia('(prefers-reduced-motion:reduce)').matches)
+     for(const wrong of main.querySelectorAll('.fast button:not(.f-target):not([data-act="stopGuide"])')){
+      check(wrong.inert)
+      wrong.click()
+     }
+     check(JSON.stringify(s)===before)
      const r=target.getBoundingClientRect()
      check(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')===target)
      if(stop('Guide'+mode+'x'+n))return
      if(target.matches('.f-ticket-read'))ticketRect=target.getBoundingClientRect()
      target.click()
+     if(s.page==='inserting'||s.page==='withdrawing')await new Promise(r=>setTimeout(r,750))
      if(main.querySelector('.f-scanning'))await waitForTicket()
      if(s.page==='processing')await new Promise(r=>setTimeout(r,1750))
     }
-    check(s.popup==='print'&&fastFood.due()===(mode?0:7500))
+    check(s.popup==='print'&&(local?burger:fastFood).due()===(mode?0:local?7200:7500))
     click('again')
    }
    document.title='PASS'
@@ -232,7 +1424,7 @@ try {
   check(fastFood.due()===7500)
   if(stop('Cart'))return
   click('leave')
-  check(main.querySelector('.overlay footer .c-red').textContent==='처음으로')
+  check(main.querySelector('.overlay footer [data-act="confirmLeave"]').textContent==='처음으로')
   main.querySelector('.overlay footer button').click()
   check(!s.popup&&s.page==='menu'&&fastFood.due()===7500)
   click('restart','back')
@@ -276,6 +1468,25 @@ try {
   checkTicketShape()
   click('redeemOK')
   check(main.querySelector('#ff-ticketBurger + #ff-side'))
+  if(location.search.startsWith('?fastScroll')){
+   const original=window.requestAnimationFrame
+   let next
+   window.requestAnimationFrame=fn=>{next=fn;return 0}
+   try{
+    click('ticketBurger 2')
+    const list=main.querySelector('.f-detail .f-list')
+    const offset=()=>main.querySelector('#ff-side').getBoundingClientRect().top-list.getBoundingClientRect().top
+    const distance=offset()
+    check(distance>0&&list.scrollTop===0)
+    next(10)
+    next(150)
+    check(Math.abs(offset()-distance/2)<2)
+    if(stop('ScrollMid'))return
+    next(310)
+    check(Math.abs(offset())<2&&s.draft.ticketBurger===2)
+    if(stop('Scroll'))return
+   }finally{window.requestAnimationFrame=original}
+  }
   const burgerFees=[0,0,500,700,800,1400,1000,1000,1000,1100,1400,2300]
   check(main.querySelectorAll('#ff-ticketBurger button').length===burgerFees.length)
   for(const [i,fee] of burgerFees.entries()){
@@ -343,47 +1554,198 @@ try {
  check(document.querySelectorAll('.tile')[2].dataset.act==='cafe')
  if(location.search.startsWith('?cafe')){
   click('cafe')
-  check(document.querySelectorAll('.drink-tile').length===12)
+  check(main.querySelectorAll('.c-welcome .special').length===3)
+  check(main.querySelector('.c-brand').textContent==='국제카페'&&main.querySelector('.c-welcome .home').ariaLabel==='국제카페 주문 시작')
+  check(main.querySelector('.special.showing').textContent.includes('쌍화차')&&!main.textContent.includes('딸기 말차라떼'))
+  if(location.search.startsWith('?cafeAd')){
+   for(let i=0;i<4;i++){
+    check(main.querySelectorAll('.special')[i%3].classList.contains('showing'))
+    if(location.search==='?cafeAd'+i){clearInterval(specialTimer);document.title='PASS ad';return}
+    await new Promise(r=>setTimeout(r,6050))
+   }
+  }
+  click('start')
+  check(main.querySelector('.c-top b').textContent==='국제카페')
+  check(document.querySelectorAll('.drink-tile').length===cafeLayout().size)
+  function findProduct(id){
+   while(!main.querySelector('[data-act="open '+id+'"]'))click('leaf 1')
+  }
+  if(location.search==='?cafeTea'){
+   click('cat 2')
+   check(cafeTeas.map(cafeName).join()==='쌍화차,대추차,생강차,유자차')
+   const teas=cafeGroups[2][2].slice(0,8)
+   check(teas.map(cafeName).join()==='쌍화차,대추차,생강차,유자차,꿀레몬차,자몽티,녹차,홍차')
+   for(const id of teas){
+    findProduct(id)
+    click('open '+id)
+    const types=main.querySelectorAll('[data-act^="pick type-"]')
+    check(main.querySelector('.c-head [data-act="less"] + b + [data-act="more"]'))
+    check(types[0].textContent.includes('HOT')&&types[0].closest('.picked'))
+    const hotOnly=['쌍화차','대추차'].includes(cafeName(id))
+    check(types.length===(hotOnly?1:2))
+    check(types[0].offsetWidth>=44)
+    click('save')
+    check(total()===cafeProducts[id].price&&cafeSelection(s.cart[0]).labels.includes('HOT'))
+    if(!hotOnly){
+     click('edit 0','pick type-1','save','edit 0')
+     check(s.draft.picks['type-1']&&!s.draft.picks['type-0'])
+     click('back')
+    }
+    click('clear','confirmClear')
+   }
+   click('cat 3')
+   findProduct(21)
+   check(cafeName(21)==='딸기 말차라떼')
+   click('cat 2','open '+teas[1])
+   document.title='PASS teas'
+   return
+  }
+  if(location.search==='?cafeGrid'){
+   const coffeeTile=main.querySelector('.drink-tile').getBoundingClientRect()
+   check(main.querySelector('.c-top .home-button')&&!main.querySelector('.c-top button:not(.home-button)'))
+   for(const [cat,group] of cafeGroups.entries()){
+    click('cat '+cat)
+    const seen=[]
+    do{
+     const grid=main.querySelector('.c-products')
+     const style=getComputedStyle(grid)
+     const layout=group[2]===cafeGoods?{cols:2,rows:2}:cafeLayout()
+     check(style.gridTemplateColumns.split(' ').length===layout.cols&&style.gridTemplateRows.split(' ').length===layout.rows)
+     if(group[2]!==cafeGoods){
+      const tile=grid.firstElementChild.getBoundingClientRect()
+      check(Math.abs(tile.width-coffeeTile.width)<1&&Math.abs(tile.height-coffeeTile.height)<1)
+     }
+     grid.scrollTop=120
+     check(!grid.scrollTop&&grid.scrollHeight<=grid.clientHeight+2)
+     for(const tile of grid.children){
+      seen.push(+tile.dataset.act.split(' ')[1])
+      check(tile.scrollHeight<=tile.clientHeight+1&&tile.querySelector('.cup').offsetHeight>25)
+     }
+     if(main.querySelector('[data-act="leaf 1"]').disabled)break
+     click('leaf 1')
+    }while(true)
+    check(seen.join()===group[2].join())
+   }
+   click('cat 0')
+   document.title='PASS grid'
+   return
+  }
   const stop=name=>{
    if(location.search!=='?cafe'+name)return false
    document.title='PASS'
    return true
   }
   if(stop(''))return
-  click('open 0','pick type-2')
-  check(cost(s.draft)===3000&&cafeSelection(s.draft).labels.includes('라지 사이즈'))
-  click('pick type-3')
-  if(stop('Bottle'))return
+  if(location.search==='?cafeEdit'){
+   click('cat 2')
+   for(const id of [8,42]){
+    findProduct(id)
+    click('open '+id,'save')
+   }
+   for(const button of main.querySelectorAll('.c-cart .c-edit')){
+    check(button.getBoundingClientRect().left>button.previousElementSibling.getBoundingClientRect().right+8)
+   }
+   click('edit 0')
+   check(s.draft.id===8)
+   click('back')
+   document.title='PASS'
+   return
+  }
+  if(location.search==='?cafeDecaf'||location.search==='?cafeDrinks'){
+   click(location.search==='?cafeDecaf'?'cat 1':'cat 3')
+   document.title='PASS'
+   return
+  }
+  check(cafeGroups[0][2].filter(id=>cafeName(id).includes('아메리카노')).length===1)
+  check(cafeName(0)==='아메리카노')
+  click('open 0','save')
+  for(const action of ['clear','delete 0','restart']){
+   click(action)
+   const confirm=main.querySelector('.overlay footer .c-red')
+   check(confirm.offsetWidth>0&&getComputedStyle(confirm).backgroundColor==='rgb(8, 104, 94)')
+   if(action==='restart'&&stop('Leave'))return
+   click('back')
+   check(s.page==='menu'&&total()===2000)
+  }
+  click('restart','reset')
+  check(s.page==='launcher')
+  click('cafe','start','open 0')
+  check(main.querySelector('.c-fields').textContent.includes('원두'))
+  check(cafeSelection(s.draft).labels.includes('고소한 블렌드'))
+  if(stop('Beans'))return
+  click('pick bean-1','save')
+  check(total()===2000&&main.querySelector('.c-cart').textContent.includes('화사한 블렌드'))
+  click('edit 0')
+  check(s.draft.picks['bean-1']&&!s.draft.picks['bean-0'])
+  click('pick bean-0','save')
+  check(main.querySelector('.c-cart').textContent.includes('고소한'))
+  click('clear','confirmClear','cat 1','open 1','pick bean-1','save')
+  check(total()===2500&&cafeSelection(s.cart[0]).labels.includes('화사한 블렌드'))
+  click('clear','confirmClear','cat 0','open 0','pick size-1')
+  check(cost(s.draft)===3000&&cafeSelection(s.draft).labels.includes('라지'))
+  click('pick strength-2','pick strength-1')
+  check(cost(s.draft)===3000&&!s.draft.picks['strength-2'])
   click('save')
-  check(total()===6300&&cafeSelection(s.cart[0]).labels.includes('1L 보틀'))
+  check(total()===3000&&cafeSelection(s.cart[0]).labels.includes('연하게'))
   click('clear','confirmClear')
-  check(cafeGroups.map(g=>g[0]).join()==='커피,시그니처,디카페인,티,말차,에이드,스무디,프라페,디저트')
-  check(new Set(cafeGroups.flatMap(g=>g[2])).size===cafeProducts.length)
-  check(cafeProducts.every((p,id)=>p.ko!=='텐라떼'&&!JSON.stringify(cafeFields(id)).includes('텐크림')))
+  check(cafeGroups.map(g=>g[0]).join()==='커피,디카페인,티,논커피,에이드,스무디,프라페,디저트,굿즈')
+  const catalog=new Set(cafeGroups.flatMap(g=>g[2]))
+  check(cafeProducts.every((p,id)=>catalog.has(id)&&p.photo!==22))
+  check(main.querySelectorAll('.c-tabs button').length===9)
   click('cat 8')
-  check(document.querySelectorAll('.drink-tile').length===12)
-  if(stop('Dessert'))return
+  if(stop('Goods'))return
   for(const id of cafeGroups[8][2]){
+   check(cafeType(id)==='goods'&&!cafeFields(id).length)
+   click('open '+id,'more')
+   if(stop('GoodsDetail'))return
+   click('save')
+   check(total()===2*cafeProducts[id].price)
+   click('edit 0','less','save')
+   check(total()===cafeProducts[id].price)
+   click('clear','confirmClear')
+  }
+  check(cafeProducts.every((p,id)=>!cafeFields(id).some(f=>f.key==='cream')))
+  check(new Set(coffeePhotos).size===16&&coffeePhotos.every(id=>cafeImage(id).includes('coffee-photo')))
+  click('cat 7')
+  check(document.querySelectorAll('.drink-tile').length===cafeLayout().size)
+  if(stop('Dessert'))return
+  for(const id of cafeGroups[7][2]){
+   findProduct(id)
    check(cafeType(id)==='food')
    click('open '+id,'pick wrap-1','pick fork-0','save')
    check(total()===cafeProducts[id].price)
    click('clear','confirmClear')
   }
   click('cat 0')
-  click('leaf 1','open 15','back','leaf 0','open 5','pick request-2')
+  findProduct(15)
+  click('open 15','back')
+  while(s.leaf)click('leaf 0')
+  click('open 2','pick strength-1')
   if(stop('Options'))return
-  click('pick shot-0','add shot-0','pick milk-1','pick type-2','more','save')
-  check(total()===18200&&!s.cart[0].picks['request-2'])
+  click('pick strength-2','pick milk-1','pick size-1','more','save')
+  check(total()===11000&&!s.cart[0].picks['strength-1'])
   click('edit 0','less','back')
-  check(total()===18200)
-  click('edit 0','less','save','cat 8','open 28','save')
-  check(total()===12100)
+  check(total()===11000)
+  click('edit 0','less','save','cat 7','open 27','save')
+  check(total()===8500)
   if(stop('Cart'))return
   click('where')
+  check(main.querySelector('.c-place [data-act="in"]').textContent==='매장이용')
   if(stop('Where'))return
-  click('out')
+  click('in')
+  check(main.querySelector('.c-heading small').textContent.includes('매장이용'))
+  const methods=[...main.querySelectorAll('.c-method')]
+  check(methods.length===3&&methods.every(el=>el.offsetTop===methods[0].offsetTop&&el.offsetWidth===methods[0].offsetWidth&&el.scrollWidth<=el.clientWidth+1))
   if(stop('Pay'))return
-  click('credit','digit 0','digit 9')
+  click('back','out')
+  click('credit')
+  check(s.page==='stampChoice'&&!main.querySelector('.c-phone'))
+  if(stop('StampChoice'))return
+  click('back','credit','skip')
+  check(s.page==='insert'&&!s.stamped)
+  click('back','stamp','digit 0','back')
+  check(s.page==='stampChoice'&&!s.digits)
+  click('stamp','digit 0','digit 9')
   const phone=()=>document.querySelector('.c-phone output').textContent
   const ready=()=>!document.querySelector('[data-act="stampOK"]').disabled
   check(phone()==='010-____-____'&&!ready())
@@ -400,17 +1762,86 @@ try {
   await approve()
   click('next','receipt')
   check(s.stamped&&s.page==='receipt')
+  const paper=main.querySelector('.c-receipt')
+  for(const animation of paper.getAnimations())animation.finish()
+  check(paper.querySelectorAll('.c-receipt-row').length===2)
+  for(const text of ['카페라떼','진하게(샷추가)','크루아상','포장하기','신용카드','8,500원','스탬프 적립 완료'])check(paper.textContent.includes(text))
+  if(stop('Receipt'))return
   for(const method of ['simple','coupon']){
-   click('reset','cafe','cat 5','open 35','save','where','in',method,'skip','back','skip','scan')
+   click('reset')
+   check(s.page==='welcome'&&!s.cart.length)
+   click('start','cat 4','open 34','save','where','in',method,'skip','back','skip','scan')
    await new Promise(r=>setTimeout(r,2300))
-   check(s.page==='done')
+   check(s.page==='done'&&!s.stamped)
+   if(method==='simple'){
+    click('receipt')
+    check(main.querySelector('.c-receipt').textContent.includes('매장이용')&&!main.querySelector('.c-receipt p'))
+   }
   }
+  click('reset')
+  check(s.page==='welcome'&&main.querySelector('.c-welcome'))
+  click('reset','homeConfirm')
+  check(s.page==='launcher')
   document.title='PASS'
   return
  }
  check(document.querySelector('.tile').dataset.act==='restaurant'&&document.querySelectorAll('.tile')[1].dataset.act==='table')
+ if(location.search.startsWith('?dishPages')){
+  click('restaurant','start')
+  const next='dishPage 1',prev='dishPage -1'
+  for(const [cat,list] of lists.entries()){
+   click('cat '+cat)
+   check(!s.leaf&&main.querySelector('[data-act="dishPage -1"]').disabled)
+   const seen=[]
+   while(true){
+    const menu=main.querySelector('.restaurant .menu')
+    const pager=main.querySelector('.dish-pages')
+    menu.scrollTop=500
+    check(!menu.scrollTop&&menu.scrollHeight<=menu.clientHeight+1)
+    check(menu.getBoundingClientRect().bottom<=pager.getBoundingClientRect().top+1&&pager.getBoundingClientRect().bottom<=main.querySelector('aside').getBoundingClientRect().top+1)
+    for(const tile of menu.children){
+     if(tile.scrollHeight>tile.clientHeight+1||tile.querySelector('.photo').offsetHeight<30||tile.querySelector('.row').scrollWidth>tile.querySelector('.row').clientWidth+1)throw Error('clipped '+tile.textContent)
+     seen.push(+tile.querySelector('.photo').dataset.act.split(' ')[1])
+    }
+    if(main.querySelector('[data-act="dishPage 1"]').disabled)break
+    click(next)
+   }
+   check(seen.join()===list.join())
+   while(s.leaf)click(prev)
+  }
+  click('cat 0',next)
+  const id=lists[0][s.menuSize]
+  click('open '+id,'save')
+  check(s.leaf===1&&s.cart[0].id===id)
+  click(prev)
+  check(!s.leaf&&s.cart.length===1)
+  if(location.search==='?dishPages2')click(next)
+  document.title='PASS pages'
+  return
+ }
+ function restaurantItem(id){
+  while(!main.querySelector('[data-act="open '+id+'"]'))click('dishPage 1')
+  click('open '+id)
+ }
+ if(['?cartTable','?cartRestaurant'].includes(location.search)){
+  const table=location.search==='?cartTable'
+  click(table?'table':'restaurant','start')
+  restaurantItem(4)
+  check(!main.querySelector('.options').textContent)
+  click('save','cat 2','open 18','save','edit 1','cook 2','save')
+  check(main.querySelectorAll('.cart .modify').length===1&&main.querySelector('.cart-cook small').textContent==='웰던')
+  check(total()===69500&&main.querySelectorAll('.cart-remove').length===2)
+  click('delete 0','confirmDelete','edit 0','cook 0','back')
+  check(s.cart[0].cook===2&&total()===60000)
+  click('cat 0')
+  restaurantItem(4)
+  click('save')
+  document.title='PASS cart'
+  return
+ }
  if(location.search==='?detail'){
-  click('restaurant','start','open 4')
+  click('restaurant','start')
+  restaurantItem(4)
   const verifyFooter=()=>{
    const footer=document.querySelector('.detail footer')
    check(footer.scrollWidth<=footer.clientWidth+1)
@@ -424,15 +1855,16 @@ try {
   check(minus().disabled)
   click('more')
   check(!minus().disabled&&getComputedStyle(minus()).backgroundColor!==muted)
-  click('save','edit 0','less')
+  click('less')
   check(minus().disabled&&getComputedStyle(minus()).backgroundColor===muted)
-  click('back')
+  click('more','save')
   check(total()===19000)
   click('cat 2','open 18')
   s.draft.qty=99
   render()
   verifyFooter()
-  click('back','cat 0','open 4')
+  click('back','cat 0')
+  restaurantItem(4)
   document.title='PASS'
   return
  }
@@ -442,10 +1874,44 @@ try {
   click('back')
  }
  function placeOrder(){
-  click('restaurant','start','open 2','save')
+  click('restaurant','start')
+  restaurantItem(2)
+  click('save')
   checkHomeDialog()
   click('review','pay')
   check(document.querySelectorAll('.methods button').length===4&&!document.querySelector('[data-act="split"]'))
+  const cardButton=main.querySelector('.methods [data-act="credit"]')
+  check(cardButton.textContent==='카드결제'&&cardButton.querySelectorAll('svg').length===1)
+  check(main.querySelector('.methods .kukjePay').textContent==='국제페이pay'&&main.querySelector('.pay-mark img').getAttribute('src')==='gas-wing.svg')
+  const payStyle=getComputedStyle(main.querySelector('.methods .kukjePay'))
+  const cardStyle=getComputedStyle(main.querySelector('.methods [data-act="credit"]'))
+  check(payStyle.backgroundColor===cardStyle.backgroundColor&&payStyle.borderColor===cardStyle.borderColor)
+ }
+ if(location.search.startsWith('?giftPhone')){
+  placeOrder()
+  click('coupon')
+  const device=main.querySelector('.smartphone.gift-phone')
+  check(device.scrollHeight<=device.clientHeight+1&&device.querySelector('.gift-value').textContent===money(total()))
+  check(device.querySelector('.gift-ticket i').offsetHeight>35)
+  if(location.search==='?giftPhoneTest'){
+   click('scan')
+   await new Promise(r=>setTimeout(r,2300))
+   check(s.page==='done'&&s.method==='모바일쿠폰')
+  }
+  document.title='PASS gift'
+  return
+ }
+ if(location.search==='?kukjePay'){
+  placeOrder()
+  click('kukjePay')
+  check(s.method==='국제페이'&&main.querySelector('.phone.kukjePay').textContent.includes('국제페이'))
+  const device=main.querySelector('.phone.kukjePay')
+  check(device.offsetHeight>device.offsetWidth*1.7&&device.querySelector('.pay-code i').offsetWidth>80)
+  click('scan')
+  await new Promise(r=>setTimeout(r,2300))
+  check(s.page==='done')
+  document.title='PASS'
+  return
  }
  if(['?review','?restaurant','?methods','?receipt','?mobile','?printed'].includes(location.search)){
   placeOrder()
@@ -470,11 +1936,11 @@ try {
    click('cat 0')
   }
   if(location.search==='?receipt')click('defer','confirmLater')
-  if(location.search==='?mobile')click('kakao')
+  if(location.search==='?mobile')click('kukjePay')
   document.title='PASS'
   return
  }
- for(const method of ['kakao','coupon','credit','defer']){
+ for(const method of ['kukjePay','coupon','credit','defer']){
   placeOrder()
   click(method,'back',method)
   if(method==='credit'){await approve();click('next')}
@@ -484,7 +1950,7 @@ try {
    await new Promise(r=>setTimeout(r,2300))
   }
   check(s.page==='done'&&document.querySelector('.answers').textContent==='예아니오')
-  if(method==='kakao'||method==='credit'){
+  if(method==='kukjePay'||method==='credit'){
    click('receipt')
    check(document.querySelector('section h2').textContent==='영수증이 출력되었습니다.')
   }
@@ -504,33 +1970,34 @@ try {
   click('cat '+c)
   check(ids.length>=(c<4?9:6))
   if(innerWidth>innerHeight){
-   const cards=document.querySelectorAll('article')
+   const cards=document.querySelectorAll('.menu-group')[c].querySelectorAll('article')
    check(cards[5].getBoundingClientRect().bottom<=innerHeight+1)
    if(c<4)check(cards[6].getBoundingClientRect().bottom>innerHeight)
   }
-  if(c<4)check(tableOrder.categories[c].pair.every(n=>lists[4].includes(names.indexOf(n))))
   for(const id of ids){
    click('open '+id)
    check(!!document.querySelector('[data-act="cook 1"]')===!!items[id].steak)
-   check(!!document.querySelector('.detail [data-act^="extra "]')===(groups[c]!=='음료'))
+   check(!document.querySelector('.detail [data-act^="extra "]')&&!document.querySelector('.detail').textContent.includes('함께 먹을'))
+   if(groups[c]!=='음료'){
+    check(main.querySelector('.detail .split .summary b').textContent===names[id])
+    if(!items[id].steak)check(main.querySelector('.detail .split .options').childElementCount===0)
+   }
    click('save')
+   check(!!main.querySelector('.cart .modify')===!!items[id].steak&&main.querySelector('.cart-name button').ariaLabel===names[id]+' 삭제')
    check(total()===prices[id])
    click('delete 0','confirmDelete')
   }
  })
  const id=name=>names.indexOf(name)
  const open=name=>'open '+id(name)
- const add=name=>'extra '+id(name)
  check(lists[5].map(i=>names[i]).join()==='콜라,사이다,환타 오렌지,웰치스 포도,제로콜라,밀키스')
  click('cat 5',open('웰치스 포도'),'more','save')
  check(total()===5000)
- click('edit 0','less','back','clear','back','delete 0','back')
+ click('minus 0','plus 0','clear','back','delete 0','back')
  check(total()===5000)
- click('clear','confirmClear','cat 4',open('감자튀김'),add('콜라'),'save')
+ click('clear','confirmClear','cat 4',open('감자튀김'),'save','cat 5',open('콜라'),'save')
  check(total()===7500&&document.querySelector('.cart').textContent.includes('콜라'))
- click('clear','confirmClear','cat 2',open('등심스테이크'),'cook 2',add('감자튀김'),'save','plus 0')
- check(total()===100000)
- click('edit 0',add('감자튀김'),'back')
+ click('clear','confirmClear','cat 2',open('등심스테이크'),'cook 2','save','plus 0','cat 4',open('감자튀김'),'more','save')
  check(total()===100000&&s.cart[0].cook===2)
  click('review','pay','split')
  check(s.portions.length===4&&document.querySelector('[data-act="begin"]').disabled)
@@ -540,7 +2007,7 @@ try {
  check(paidTotal()===50000&&document.querySelector('[data-act="pick 0"]').disabled)
  click('back','back','pick 1','pick 2','begin');await approve();click('next')
  check(s.page==='done'&&paidTotal()===total())
- click('receipt','back','reset','table','start','open 0','save','review','pay','credit','approve','back')
+ click('receipt','back','reset','homeConfirm','table','start','open 0','save','review','pay','credit','approve','back')
  check(s.page==='insert')
  await approve()
  click('next','receipt')
@@ -556,7 +2023,7 @@ try {
  click('table')
  check(s.mode==='table'&&s.page==='home'&&!s.cart.length)
  click('start')
- if(location.search==='?split')click('open 0',add('계란말이'),'save','cat 1',open('짜장면'),'save','cat 5',open('콜라'),'save','review','pay','split','pick 0','pick 1')
+ if(location.search==='?split')click('open 0','save','cat 4',open('계란말이'),'save','cat 1',open('짜장면'),'save','cat 5',open('콜라'),'save','review','pay','split','pick 0','pick 1')
  if(['?card','?remove','?processing','?share'].includes(location.search)){
   click('open 2','save','review','pay')
   if(location.search==='?card')click('credit')
@@ -591,6 +2058,6 @@ try {
   }
  }
  document.title='PASS'
-}catch(e){document.title='ERROR '+e.message+' '+s.page}
+}catch(e){document.title='ERROR '+e.message+' '+s.page+' '+e.stack.split('\n').slice(-2).join(' ').replaceAll(/file:.*?html/g,'')}
 })()
 </script>

@@ -1,6 +1,6 @@
 .fast{height:100%;font:clamp(15px,2.42vw,36px)/1.32 "Malgun Gothic",sans-serif;letter-spacing:-.04em;color:#191b21;--r:#e51622;--tray:#565252}
 .fast button{border-radius:.45em;letter-spacing:inherit;font-weight:600;min-width:0}
-.fast .fr,.tile.fr{color:white;background:#e51622}
+.fast .fr,.overlay .fr{color:white;background:#e51622}
 .fast .fb,.fast .f-head,.fast .f-ad{background:#212121;color:white}
 .f-screen,.f-start,.f-detail,.f-pay,.f-done{display:flex;flex-direction:column;min-height:0;flex:1}
 .f-screen{height:100%;position:relative}
@@ -132,8 +132,6 @@
 .f-ticket-read .f-scanner{display:block;color:white;margin-bottom:2vh}
 .f-proceed{display:inline-flex;align-items:center;justify-content:center;gap:.8em;min-height:max(52px,5.8vh);min-width:36vw;max-width:96%;padding:.55em 1.3em;background:#fff6f5;border:1.5px solid #d98989;border-radius:.55em;box-shadow:0 3px 0 #e9cece;color:#a81a23;font-size:clamp(17px,3vw,36px);font-weight:700;line-height:1.35}
 .f-proceed::after{content:"";width:.45em;height:.45em;border:solid currentColor;border-width:0 .14em .14em 0;transform:rotate(-45deg)}
-.fast button:not(.f-ticket-read):active .f-proceed{background:#f9dedc;box-shadow:none;transform:translateY(2px)}
-.fast button.f-ticket-read:active{transform:none;filter:none;box-shadow:none}
 .f-ticket{position:relative;display:grid;place-items:center;width:min(90%,56vh);margin:1.8vh auto;overflow:hidden;border-radius:.4em}
 .f-ticket img{display:block;width:100%;height:auto;border-radius:.4em}
 .f-ticket-read:disabled{opacity:1;cursor:default}
@@ -178,7 +176,10 @@
 .f-pop ol{text-align:left;line-height:1.9;font-weight:bold}
 .f-pop li::marker{color:var(--r)}
 .fast .f-target{outline:3px dashed #ed1728;outline-offset:-3px;box-shadow:0 0 0 5px #ffb7bd}
-.fast .fr.f-target{outline-color:white;outline-offset:-5px}
+.fast .f-cats .f-target{padding-left:max(11px,.85em);border-radius:.6em;outline-offset:-7px;box-shadow:inset 0 0 0 4px #ffb7bd}
+.fast .fr.f-target{outline-offset:-5px;box-shadow:inset 0 0 0 7px white}
+@keyframes guideBlink{50%{outline-color:#ed172829}}
+@media(prefers-reduced-motion:no-preference){.fast .f-target{animation:guideBlink 1.1s ease-in-out infinite}}
 .f-cue{position:absolute;left:8%;width:84%;z-index:4;display:flex;align-items:center;justify-content:center;gap:.5em;padding:.85em 2em;background:#e0efff;border:2px solid #448cff;border-radius:.7em;color:#17283e;font-size:1.27em;font-weight:bold;box-shadow:0 .25em 1em #0002;pointer-events:none}
 .f-cue b{color:#124cdb}
 .f-cue button{position:absolute;right:0;pointer-events:auto;width:44px;background:none}

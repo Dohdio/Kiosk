@@ -1,4 +1,3 @@
-.tile.h-tile{background:#006db1}
 .hospital{
  --blue:#0537df;--navy:#0b1546;--line:#a9bde1;
  --ribbon:linear-gradient(106deg,#7734fb,#2024ef 34%,#0055ed 68%,#00cfe9);
@@ -90,7 +89,6 @@
  border-color:var(--blue);
  background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12l5 5 11-11' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% 100% no-repeat
 }
-.hospital button.h-select-docs:active,.hospital .h-docs button[aria-pressed]:active{transform:translateY(.1em);box-shadow:inset 0 .1em .22em #00206638;filter:none}
 .h-device{--unit:min(4.2vw,2.05vh)}
 .h-device .h-screen{width:min(100%,52vh);height:71vh;flex:none;border:.6em solid #171e29;border-bottom-width:.83em;border-radius:.72em .72em .2em .2em;overflow:hidden;box-shadow:inset 0 0 0 1px #354154,0 .2em .45em #12203a38;z-index:1}
 .h-device .h-screen:after{height:1.6%}
@@ -141,7 +139,6 @@
 .h-slot,.h-out:after{display:block;margin:.4em auto 0;width:37%;height:.68em;background:#111;border:.16em solid #ccc;border-radius:1em}
 .hospital .h-plastic{background:linear-gradient(90deg,transparent 66%,#dceaff 66% 78%,transparent 78%),linear-gradient(135deg,#0a359d,#1875ed 55%,#0635b3);border-radius:0 0 .52em .52em}
 .h-card .h-slot{width:76%;height:9.2em;border:none;border-radius:0;background:none;opacity:1}
-.hospital .h-card button.h-slot:active{transform:none;filter:none;box-shadow:none}
 .h-machine{position:relative;width:min(100%,52vh);flex:1;overflow:hidden;color:#26354a;background:linear-gradient(113deg,#d7dce4,#f5f7fa 42%,#d5dce6);border-top:.38em solid #747f8e;border-radius:.16em .16em .65em .65em;box-shadow:inset 0 .18em .22em #fff, inset 0 -.28em .22em #75839866,0 .2em .55em #152f4e1c}
 .h-insert,.h-sensor,.h-out{position:absolute;font-size:.8em;font-weight:600}
 .h-insert,.h-sensor{top:7%;width:31%}
@@ -162,7 +159,6 @@
 .h-machine .h-moving,.h-machine .h-plastic,.h-machine .h-print{position:absolute;z-index:1;box-shadow:0 .1em .4em #0002;opacity:1}
 .h-moving{top:22%;left:44%;font-size:1em}
 .h-moving:before{content:"⬅";position:absolute;right:105%;top:calc(65% + var(--scan-y,0px));transform:translateY(-50%);color:#0851ed;font-size:1.8em}
-.hospital button[data-act="scan"]:active{transform:none;filter:none}
 .h-machine .h-moving{background:transparent;box-shadow:none}
 .h-reading-page .h-moving:before{visibility:hidden}
 .h-flip{display:block;position:relative;top:var(--scan-y,0px);transform-style:preserve-3d}
@@ -181,7 +177,6 @@
 .h-card-track{position:absolute;top:50%;left:0;right:0;height:7.6em;overflow:hidden;z-index:2;pointer-events:none}
 .h-card-track:after{content:"";position:absolute;inset:0 5% auto;height:.65em;background:linear-gradient(#0008,transparent);z-index:2}
 .h-plastic{left:6%;top:0;width:88%;height:92%;font-size:1.1em;pointer-events:auto}
-.hospital .h-card-track button.h-plastic:active{transform:none;filter:none}
 .h-plastic:after{content:"";position:absolute;left:14%;bottom:24%;width:42%;height:5%;background:repeating-linear-gradient(90deg,#fff9 0 18%,transparent 18% 26%);box-shadow:0 .48em 0 #ffffff45}
 .h-plastic:before{content:"";position:absolute;top:1em;left:14%;width:25%;aspect-ratio:1.3;border-radius:.3em;background:linear-gradient(90deg,transparent 30%,#bb8431 30% 34%,transparent 34% 65%,#bb8431 65% 69%,transparent 69%),linear-gradient(#edb34a,#fff0a1 48%,#b98b36 49% 53%,#fadb81 54%,#dfa345)}
 .h-paying-page .h-plastic{transform:translateY(-78%);animation:h-feed 1.05s cubic-bezier(.32,.14,.62,.93) both}

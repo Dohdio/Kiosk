@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 116 206">
+ <defs>
+  <linearGradient id="rim" x2=".6" y2="1">
+   <stop stop-color="#8794ab"/><stop offset=".32" stop-color="#232e41"/><stop offset=".75" stop-color="#657188"/><stop offset="1" stop-color="#182335"/>
+  </linearGradient>
+  <linearGradient id="glass" x2=".35" y2="1">
+   <stop stop-color="#fff"/><stop offset="1" stop-color="#c4e2ff"/>
+  </linearGradient>
+  <linearGradient id="blue" x2=".85" y2="1">
+   <stop stop-color="#358bff"/><stop offset="1" stop-color="#1134ad"/>
+  </linearGradient>
+  <clipPath id="screen"><rect x="10" y="8" width="96" height="190" rx="15"/></clipPath>
+ </defs>
+ <path stroke="#374357" stroke-width="5" stroke-linecap="round" d="M4 44v13m0 11v13m108-25v24"/>
+ <rect x="3" y="1" width="110" height="204" rx="22" fill="url(#rim)"/>
+ <rect x="6" y="4" width="104" height="198" rx="19" fill="#0b101c"/>
+ <g clip-path="url(#screen)">
+  <path fill="url(#glass)" d="M10 8h96v190H10z"/>
+  <rect x="43" y="13" width="30" height="8" rx="4" fill="#101523"/>
+  <circle cx="67" cy="17" r="2" fill="#33496b"/>
+  <text x="58" y="65" text-anchor="middle" font-family="Arial,sans-serif" font-weight="bold" font-size="24" fill="#16357c">Pay</text>
+  <path d="M45 86q13-13 26 0m-21 5q8-8 16 0m-11 5q3-3 6 0" fill="none" stroke="#2067db" stroke-width="3.5" stroke-linecap="round"/>
+  <rect x="22" y="108" width="72" height="114" rx="8" fill="url(#blue)"/>
+  <path d="M22 187q40-10 72-65v22q-25 44-72 54" fill="#fff" opacity=".12"/>
+  <rect x="46" y="121" width="24" height="19" rx="4" fill="#ffe192"/>
+  <path d="M53 121v19m10-19v19m-17-10h7m10 0h7" stroke="#b58336"/>
+  <g fill="#fff"><circle cx="58" cy="155" r="2"/><circle cx="58" cy="163" r="2"/><circle cx="58" cy="171" r="2"/><rect x="41" y="190" width="34" height="3" rx="1.5"/></g>
+ </g>
+</svg>

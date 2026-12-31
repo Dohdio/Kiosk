@@ -3,12 +3,39 @@ const hospital=(()=>{
  const hospitalName='국제종합병원'
  const documents=['진료비 영수증','진료비 세부내역서','환자보관용 처방전']
  const svg=(view,body)=>`<svg aria-hidden="true" viewBox="0 0 ${view}" fill="none" stroke-linejoin="round" stroke-linecap="round">${body}</svg>`
- const home=svg('40 38','<path d="M2 14 20 3l18 11M7 12v20q0 3 3 3h20q3 0 3-3V12" stroke="#00cdb2" stroke-width="2"/><circle cx="20" cy="24" r="6" stroke="#65b3e1" stroke-width="3"/>')
- const exit=svg('40 38','<path d="M16 6h20v26H16" stroke="#00cdb2" stroke-width="3"/><path d="M25 19H4l7-7M4 19l7 7" stroke="#65b3e1" stroke-width="3"/>')
- const clipboard=svg('160 140',`<g transform="matrix(.8 -.47 0 1 45 41)">
-  <rect width="82" height="100" rx="7" fill="#8aa9d1" x="5" y="3"/><rect width="82" height="100" rx="6" fill="#354b73"/>
-  <rect x="6" y="7" width="70" height="86" rx="2" fill="white"/><rect x="23" y="3" width="37" height="10" rx="3" fill="#d5dce8"/>
-  ${[29,52,75].map(y=>`<g transform="translate(23 ${y})"><circle r="8" stroke="#ff3061" stroke-width="2"/><path d="m-4 0 3 4 6-9" stroke="#ff3061" stroke-width="2.5"/><path d="M14-4h31M14 0h25M14 4h17" stroke="#c6d2e1" stroke-width="2"/></g>`).join('')}</g>`)
+ const home=svg('40 38','<path d="M2 17 20 2l18 15M7 13v22h9V22h8v13h9V13" stroke="currentColor" stroke-width="3.5"/>')
+ const restart=svg('40 38','<path d="M8 31h18a10 10 0 0 0 0-20H4m8-8-8 8 8 8" stroke="currentColor" stroke-width="3"/>')
+ const registration=svg('160 140',`
+  <rect x="25" y="14" width="96" height="120" rx="11" fill="#19459b"/>
+  <rect x="25" y="11" width="96" height="119" rx="11" fill="#3575df"/>
+  <rect x="32" y="19" width="82" height="104" rx="5" fill="#fff"/>
+  <path d="M53 25v-9q0-5 5-5h6a9 9 0 0 1 18 0h6q5 0 5 5v9z" fill="#243e74"/>
+  <circle cx="73" cy="11" r="3" fill="#d2e9ff"/>
+  <circle cx="54" cy="48" r="10" fill="#4487ee"/>
+  <path d="M38 74a16 16 0 0 1 32 0z" fill="#2764c8"/>
+  <path d="M77 45h26M77 56h18M77 67h23M42 88h58M42 99h45M42 110h31" stroke="#acc5e7" stroke-width="4"/>
+  <g transform="translate(128 40) rotate(32)">
+   <rect x="-8" y="0" width="16" height="68" rx="5" fill="#ff776b"/>
+   <path d="M-8 12H8v55L0 84l-8-17z" fill="#ffdfaa"/>
+   <path d="M-8 13H8v54H-8z" fill="#ffbd31"/>
+   <path d="M3 13h5v54H3z" fill="#ed8b16"/>
+   <path d="M-8 11H8" stroke="#284578" stroke-width="5"/>
+   <path d="M-4 76h8L0 84z" fill="#243e74"/>
+  </g>`)
+ const billing=svg('160 140',`
+  <rect x="17" y="10" width="91" height="124" rx="13" fill="#102c58"/>
+  <rect x="17" y="6" width="91" height="122" rx="13" fill="#2b4d87"/>
+  <rect x="24" y="14" width="77" height="52" rx="7" fill="#152f5b"/>
+  <rect x="27" y="17" width="71" height="46" rx="5" fill="#b6f6ed"/>
+  <path d="M45 27l9 27 9-26 8 26 9-27M41 39h43" stroke="#075768" stroke-width="4.5"/>
+  ${Array.from({length:12},(_,i)=>`<rect x="${27+i%3*25}" y="${73+12*Math.floor(i/3)}" width="19" height="8" rx="2.5" fill="${i===9?'#ff837c':i===11?'#44d8ac':'#d5e6fa'}"/>`).join('')}
+  <rect x="72" y="76" width="79" height="52" rx="8" fill="#ce821e"/>
+  <rect x="72" y="73" width="79" height="52" rx="8" fill="#ffc547"/>
+  <path d="M80 74h63q7 0 7 7v4H73v-4q0-7 7-7" fill="#ffd66c"/>
+  <rect x="81" y="88" width="18" height="14" rx="3" fill="#fff1c6" stroke="#d99b24"/>
+  <path d="M87 89v12m6-12v12M82 95h5m6 0h5" stroke="#d99b24"/>
+  <path d="M82 113h9m6 0h9m6 0h9" stroke="#794a12" stroke-width="3"/>
+  <circle cx="131" cy="93" r="7" fill="#ed6449"/><circle cx="139" cy="93" r="7" fill="#fff6cf" opacity=".9"/>`)
  const cards=svg('160 140',`<g transform="matrix(1 -.56 0 1 8 53)">
   <rect x="-3" y="3" width="83" height="53" rx="4" fill="#a0c7df"/><rect width="82" height="54" rx="4" fill="#53bdff"/><path d="M0 14h82" stroke="#355078" stroke-width="10"/>
   <rect x="20" y="29" width="81" height="52" rx="4" fill="#c0e0f1"/><rect x="24" y="27" width="81" height="52" rx="4" fill="#29a7fb" stroke="white"/>
@@ -38,7 +65,7 @@ const hospital=(()=>{
   const step=({entry:1,scanner:1,reading:1,patient:s.billing?1:2,bill:2,docs:2,confirm:3,card:3,paying:3,paid:4,papers:4,registered:4,ticket:4})[s.page]
   const caption=step?`<strong>${s.billing?'수납':'접수'} ${'①②③④'[step-1]} ${stages[step-1]}</strong>`:''
   const progress=step?`<div class="h-progress" aria-hidden="true">${[1,2,3,4].map(n=>`<i class="${n===step?'active':''}"></i>`).join('')}</div>`:''
-  return `<div class="h-top">${btn(home+'처음으로','home')}<div><b>${hospitalName}</b>${caption}</div>${btn(exit+'나가기','exit')}</div>${progress}`
+  return `<div class="h-top">${btn(home+'처음으로','home')}<div><b>${hospitalName}</b>${caption}</div>${btn(restart+'다시하기','restart')}</div>${progress}`
  }
  const symbols={
   '이름/성별':'M12 3a4 4 0 1 0 .01 0M4 21v-2a8 6 0 0 1 16 0v2Z',
@@ -155,7 +182,7 @@ const hospital=(()=>{
 
  function page(){
   switch(s.page){
-   case 'lobby':return title('이용하실 업무를 선택해 주세요')+'<div class="h-start">'+btn(clipboard+'<span>접수하기</span>','register')+btn(cards+'<span>수납하기</span>','billing')+'</div>'
+   case 'lobby':return title('이용하실 업무를 선택해 주세요')+'<div class="h-start">'+btn(registration+'<span>접수하기</span>','register')+btn(billing+'<span>수납하기</span>','billing')+'</div>'
    case 'entry':return entry()
    case 'patient':return title((s.billing?'수납':'접수')+'할 환자를 선택해주세요.')+calendar+
     btn(`<span><b>${patientName}</b> (**년생) · 남자</span><span>최근 진료일</span><span>202*. 10. 03</span>`,'select','h-person')+bar(previous())
@@ -163,7 +190,7 @@ const hospital=(()=>{
     facts([patient,['생년월일',(s.byId?s.digits:'111111')+'-*******'],['전화번호','010-****-'+(s.byId?'5678':s.digits.slice(-4))],office])+
     bar(previous()+primary('입력 완료','submit'))
    case 'registered':return title('진료접수 완료')+tick+'<strong>접수증을 출력하고 있습니다.</strong>진료 순서가 되면 안내해드립니다.<br>대기실에서 기다려주세요.'
-   case 'ticket':return slip+bar(btn('확인','home','h-prev'))
+   case 'ticket':return slip+bar(btn('확인','restart','h-prev'))
    case 'scanner':case 'reading':return scan()
    case 'bill':return bill()
    case 'docs':case 'card':case 'paying':return '<div inert class="h-under">'+bill()+'</div><div class="h-shade">'+(s.page==='docs'?paperwork():payment())+'</div>'
@@ -201,8 +228,8 @@ const hospital=(()=>{
  }
  function click(a,arg){
   switch(a){
-   case 'home':return lobby()
-   case 'exit':return reset()
+   case 'restart':return lobby()
+   case 'home':return reset()
    case 'back':return back()
    case 'billing':s.billing=true;s.docs=[];s.page='scanner';break
    case 'manual':s.manual=true;clearEntry();s.page='entry';break
